@@ -2,3 +2,4 @@ target/
 *.log
 out-list.txt
 out-list.err
+out-shots/

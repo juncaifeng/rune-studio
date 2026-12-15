@@ -1,0 +1,6105 @@
+{
+ "version": "2.22",
+ "children": [
+  {
+   "type": "frame",
+   "id": "n60",
+   "name": "00 信息架构与流程",
+   "x": 0,
+   "y": 0,
+   "width": 1280,
+   "height": 800,
+   "fill": "$bg",
+   "layout": "none",
+   "gap": 0,
+   "clip": true,
+   "children": [
+    {
+     "type": "text",
+     "id": "n1",
+     "name": "Kicker",
+     "content": "RUNE STUDIO / UX MAP",
+     "x": 48,
+     "y": 40,
+     "fill": "$accent",
+     "fontFamily": "IBM Plex Mono",
+     "fontSize": 12,
+     "fontWeight": "600",
+     "letterSpacing": 0
+    },
+    {
+     "type": "text",
+     "id": "n2",
+     "name": "H1",
+     "content": "一条主线：选题进 → 脚本 → 渲染 → 成片 → 发布",
+     "x": 48,
+     "y": 64,
+     "fill": "$ink",
+     "fontFamily": "Inter",
+     "fontSize": 30,
+     "fontWeight": "700",
+     "letterSpacing": 0
+    },
+    {
+     "type": "text",
+     "id": "n3",
+     "name": "Sub",
+     "content": "三个工作区覆盖全部动作；右栏永远是当前对象，主动作永远只有一个。",
+     "x": 48,
+     "y": 112,
+     "fill": "$ink2",
+     "fontFamily": "Inter",
+     "fontSize": 14,
+     "fontWeight": "normal",
+     "letterSpacing": 0
+    },
+    {
+     "type": "frame",
+     "id": "n20",
+     "name": "UX 输入 · 文档",
+     "width": 360,
+     "height": 300,
+     "fill": "$card",
+     "cornerRadius": 16,
+     "layout": "vertical",
+     "gap": 10,
+     "padding": 22,
+     "stroke": "$border",
+     "strokeWidth": 1,
+     "clip": true,
+     "children": [
+      {
+       "type": "frame",
+       "id": "n6",
+       "name": "Head",
+       "layout": "horizontal",
+       "gap": 8,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n4",
+         "name": "Dot",
+         "width": 10,
+         "height": 10,
+         "fill": "$accent",
+         "cornerRadius": 5,
+         "layout": "vertical",
+         "gap": 0,
+         "clip": true,
+         "children": []
+        },
+        {
+         "type": "text",
+         "id": "n5",
+         "name": "Title",
+         "content": "输入 · 文档",
+         "fill": "$ink",
+         "fontFamily": "Inter",
+         "fontSize": 17,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "id": "n7",
+       "name": "Sub",
+       "content": "固定链接或本机文件进库",
+       "fill": "$dim",
+       "fontFamily": "Inter",
+       "fontSize": 12,
+       "fontWeight": "normal",
+       "letterSpacing": 0
+      },
+      {
+       "type": "frame",
+       "id": "n10",
+       "name": "Step0",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n8",
+         "name": "Num",
+         "content": "01",
+         "fill": "$accent",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n9",
+         "name": "Text",
+         "content": "粘贴文章链接 → 导入",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n13",
+       "name": "Step1",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n11",
+         "name": "Num",
+         "content": "02",
+         "fill": "$accent",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n12",
+         "name": "Text",
+         "content": "或选择本机 md / 图片",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n16",
+       "name": "Step2",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n14",
+         "name": "Num",
+         "content": "03",
+         "fill": "$accent",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n15",
+         "name": "Text",
+         "content": "自动落盘 docs/<日期>/",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n19",
+       "name": "Step3",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n17",
+         "name": "Num",
+         "content": "04",
+         "fill": "$accent",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n18",
+         "name": "Text",
+         "content": "站内预览确认内容",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      }
+     ],
+     "x": 48,
+     "y": 180
+    },
+    {
+     "type": "frame",
+     "id": "n37",
+     "name": "UX 生产 · 期数",
+     "width": 360,
+     "height": 300,
+     "fill": "$card",
+     "cornerRadius": 16,
+     "layout": "vertical",
+     "gap": 10,
+     "padding": 22,
+     "stroke": "$border",
+     "strokeWidth": 1,
+     "clip": true,
+     "children": [
+      {
+       "type": "frame",
+       "id": "n23",
+       "name": "Head",
+       "layout": "horizontal",
+       "gap": 8,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n21",
+         "name": "Dot",
+         "width": 10,
+         "height": 10,
+         "fill": "$warn",
+         "cornerRadius": 5,
+         "layout": "vertical",
+         "gap": 0,
+         "clip": true,
+         "children": []
+        },
+        {
+         "type": "text",
+         "id": "n22",
+         "name": "Title",
+         "content": "生产 · 期数",
+         "fill": "$ink",
+         "fontFamily": "Inter",
+         "fontSize": 17,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "id": "n24",
+       "name": "Sub",
+       "content": "脚本、渲染、成片",
+       "fill": "$dim",
+       "fontFamily": "Inter",
+       "fontSize": 12,
+       "fontWeight": "normal",
+       "letterSpacing": 0
+      },
+      {
+       "type": "frame",
+       "id": "n27",
+       "name": "Step0",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n25",
+         "name": "Num",
+         "content": "01",
+         "fill": "$warn",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n26",
+         "name": "Text",
+         "content": "新建期生成脚本骨架",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n30",
+       "name": "Step1",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n28",
+         "name": "Num",
+         "content": "02",
+         "fill": "$warn",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n29",
+         "name": "Text",
+         "content": "渲染并上传，日志可见",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n33",
+       "name": "Step2",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n31",
+         "name": "Num",
+         "content": "03",
+         "fill": "$warn",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n32",
+         "name": "Text",
+         "content": "完成自动刷新成片库",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n36",
+       "name": "Step3",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n34",
+         "name": "Num",
+         "content": "04",
+         "fill": "$warn",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n35",
+         "name": "Text",
+         "content": "成片库内嵌播放器验收",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      }
+     ],
+     "x": 448,
+     "y": 180
+    },
+    {
+     "type": "frame",
+     "id": "n54",
+     "name": "UX 分发 · 成片库",
+     "width": 360,
+     "height": 300,
+     "fill": "$card",
+     "cornerRadius": 16,
+     "layout": "vertical",
+     "gap": 10,
+     "padding": 22,
+     "stroke": "$border",
+     "strokeWidth": 1,
+     "clip": true,
+     "children": [
+      {
+       "type": "frame",
+       "id": "n40",
+       "name": "Head",
+       "layout": "horizontal",
+       "gap": 8,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n38",
+         "name": "Dot",
+         "width": 10,
+         "height": 10,
+         "fill": "$ok",
+         "cornerRadius": 5,
+         "layout": "vertical",
+         "gap": 0,
+         "clip": true,
+         "children": []
+        },
+        {
+         "type": "text",
+         "id": "n39",
+         "name": "Title",
+         "content": "分发 · 成片库",
+         "fill": "$ink",
+         "fontFamily": "Inter",
+         "fontSize": 17,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "id": "n41",
+       "name": "Sub",
+       "content": "所有成片按时间归档",
+       "fill": "$dim",
+       "fontFamily": "Inter",
+       "fontSize": 12,
+       "fontWeight": "normal",
+       "letterSpacing": 0
+      },
+      {
+       "type": "frame",
+       "id": "n44",
+       "name": "Step0",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n42",
+         "name": "Num",
+         "content": "01",
+         "fill": "$ok",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n43",
+         "name": "Text",
+         "content": "manifest 读取，不扫全盘",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n47",
+       "name": "Step1",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n45",
+         "name": "Num",
+         "content": "02",
+         "fill": "$ok",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n46",
+         "name": "Text",
+         "content": "一键播放 / 打开原片",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n50",
+       "name": "Step2",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n48",
+         "name": "Num",
+         "content": "03",
+         "fill": "$ok",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n49",
+         "name": "Text",
+         "content": "复制标题与文案",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n53",
+       "name": "Step3",
+       "layout": "horizontal",
+       "gap": 10,
+       "alignItems": "center",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "n51",
+         "name": "Num",
+         "content": "04",
+         "fill": "$ok",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 11,
+         "fontWeight": "700",
+         "letterSpacing": 0
+        },
+        {
+         "type": "text",
+         "id": "n52",
+         "name": "Text",
+         "content": "发布状态后续记录",
+         "fill": "$ink2",
+         "fontFamily": "Inter",
+         "fontSize": 13,
+         "fontWeight": "normal",
+         "letterSpacing": 0
+        }
+       ]
+      }
+     ],
+     "x": 848,
+     "y": 180
+    },
+    {
+     "type": "frame",
+     "id": "n59",
+     "name": "Principle",
+     "x": 48,
+     "y": 520,
+     "width": 1184,
+     "height": 200,
+     "fill": "$night",
+     "cornerRadius": 16,
+     "layout": "vertical",
+     "gap": 14,
+     "padding": 26,
+     "clip": true,
+     "children": [
+      {
+       "type": "text",
+       "id": "n55",
+       "name": "Label",
+       "content": "设计原则",
+       "fill": "$accent",
+       "fontFamily": "IBM Plex Mono",
+       "fontSize": 11,
+       "fontWeight": "600",
+       "letterSpacing": 0
+      },
+      {
+       "type": "text",
+       "id": "n56",
+       "name": "P1",
+       "content": "主操作永远只有一个：渲染并上传 / 内嵌播放 / 导入链接。",
+       "fill": "#FFFFFF",
+       "fontFamily": "Inter",
+       "fontSize": 20,
+       "fontWeight": "600",
+       "letterSpacing": 0
+      },
+      {
+       "type": "text",
+       "id": "n57",
+       "name": "P2",
+       "content": "状态可见：底部状态条 + 右栏日志，不用猜在不在跑。",
+       "fill": "#C8C2B8",
+       "fontFamily": "Inter",
+       "fontSize": 14,
+       "fontWeight": "normal",
+       "letterSpacing": 0
+      },
+      {
+       "type": "text",
+       "id": "n58",
+       "name": "P3",
+       "content": "深色只留给视频画面与状态反差，其余保持纸张浅色，降低长时间盯屏疲劳。",
+       "fill": "#C8C2B8",
+       "fontFamily": "Inter",
+       "fontSize": 14,
+       "fontWeight": "normal",
+       "letterSpacing": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "n150",
+   "name": "01 期数工作台",
+   "x": 1400,
+   "y": 0,
+   "width": 1280,
+   "height": 800,
+   "fill": "$bg",
+   "layout": "none",
+   "gap": 0,
+   "clip": true,
+   "children": [
+    {
+     "type": "frame",
+     "id": "n149",
+     "name": "Shell",
+     "x": 0,
+     "y": 0,
+     "width": 1280,
+     "height": 800,
+     "layout": "horizontal",
+     "gap": 0,
+     "clip": true,
+     "children": [
+      {
+       "type": "frame",
+       "id": "n147",
+       "name": "Sidebar",
+       "x": 0,
+       "y": 0,
+       "width": 272,
+       "height": 800,
+       "fill": "$panel",
+       "layout": "vertical",
+       "gap": 14,
+       "padding": [
+        20,
+        16
+       ],
+       "stroke": "$border",
+       "strokeWidth": {
+        "right": 1
+       },
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n112",
+         "name": "Brand",
+         "width": 236,
+         "layout": "vertical",
+         "gap": 12,
+         "padding": [
+          0,
+          2
+         ],
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n110",
+           "name": "Product",
+           "content": "Rune Studio",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 19,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n111",
+           "name": "Sub",
+           "content": "AI 快讯 · 视频流水线",
+           "fill": "$dim",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 11,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n119",
+         "name": "Tabs",
+         "layout": "horizontal",
+         "gap": 6,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n114",
+           "name": "Tab 期数",
+           "width": 86,
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n113",
+             "name": "Label",
+             "content": "期数",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n116",
+           "name": "Tab 成片库",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n115",
+             "name": "Label",
+             "content": "成片库",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n118",
+           "name": "Tab 文档",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n117",
+             "name": "Label",
+             "content": "文档",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n144",
+         "name": "List",
+         "width": "fill_container",
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n122",
+           "name": "Item 2026-12-15 · deepseek",
+           "width": "fill_container",
+           "height": 48,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n120",
+             "name": "Title",
+             "content": "2026-12-15 · deepseek",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n121",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n125",
+           "name": "Item 2026-12-15 · llmtool",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n123",
+             "name": "Title",
+             "content": "2026-12-15 · llmtool",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n124",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n128",
+           "name": "Item 2026-12-14 · m4-cost",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n126",
+             "name": "Title",
+             "content": "2026-12-14 · m4-cost",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n127",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n131",
+           "name": "Item 2026-12-14 · split-v4",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n129",
+             "name": "Title",
+             "content": "2026-12-14 · split-v4",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n130",
+             "name": "Meta",
+             "content": "仅脚本",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n134",
+           "name": "Item 2026-12-14 · split",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n132",
+             "name": "Title",
+             "content": "2026-12-14 · split",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n133",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n137",
+           "name": "Item 2026-12-11 · subq",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n135",
+             "name": "Title",
+             "content": "2026-12-11 · subq",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n136",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n140",
+           "name": "Item 2026-12-11 · qwensvg",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n138",
+             "name": "Title",
+             "content": "2026-12-11 · qwensvg",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n139",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n143",
+           "name": "Item 2026-12-11 · mim",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n141",
+             "name": "Title",
+             "content": "2026-12-11 · mim",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n142",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n145",
+         "name": "Spacer",
+         "width": "fill_container",
+         "height": "fill_container",
+         "layout": "vertical",
+         "gap": 0,
+         "clip": true,
+         "children": []
+        },
+        {
+         "type": "text",
+         "id": "n146",
+         "name": "Status",
+         "content": "25 期 · E:git\u000bid",
+         "fill": "$dim",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 10,
+         "fontWeight": "normal",
+         "letterSpacing": 0,
+         "width": 232,
+         "textGrowth": "fixed-width"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n148",
+       "name": "Main",
+       "width": 1008,
+       "height": 800,
+       "fill": "$bg",
+       "layout": "vertical",
+       "gap": 12,
+       "padding": 26,
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n63",
+         "name": "Header",
+         "width": 956,
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n61",
+           "name": "Title",
+           "content": "DeepSeek V4.1 Flash 1214 更新",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 26,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n62",
+           "name": "Meta",
+           "content": "2026-12-15 · deepseek · 4 条 · 已出片",
+           "fill": "$dim",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 12,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n76",
+         "name": "Actions",
+         "layout": "horizontal",
+         "gap": 8,
+         "alignItems": "center",
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n65",
+           "name": "Btn 打开成片",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n64",
+             "name": "Label",
+             "content": "打开成片",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n67",
+           "name": "Btn 打开脚本",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n66",
+             "name": "Label",
+             "content": "打开脚本",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n69",
+           "name": "Btn 渲染并上传",
+           "height": 32,
+           "fill": "$accent",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n68",
+             "name": "Label",
+             "content": "渲染并上传",
+             "fill": "#FFFFFF",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n71",
+           "name": "Btn 新建期",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n70",
+             "name": "Label",
+             "content": "新建期",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n73",
+           "name": "Btn 成片库",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n72",
+             "name": "Label",
+             "content": "成片库",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n75",
+           "name": "Btn 刷新",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n74",
+             "name": "Label",
+             "content": "刷新",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n109",
+         "name": "Body",
+         "width": 956,
+         "height": "fill_container",
+         "layout": "horizontal",
+         "gap": 16,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n96",
+           "name": "Entries",
+           "width": 470,
+           "height": "fill_container",
+           "layout": "vertical",
+           "gap": 8,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n77",
+             "name": "Label",
+             "content": "条目",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            },
+            {
+             "type": "frame",
+             "id": "n81",
+             "name": "Entry CUA",
+             "width": 470,
+             "height": 44,
+             "fill": "$accentSoft",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 10,
+             "padding": [
+              0,
+              12
+             ],
+             "alignItems": "center",
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n79",
+               "name": "Pill CUA",
+               "height": 22,
+               "fill": "#FFFFFF",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n78",
+                 "name": "Label",
+                 "content": "CUA",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n80",
+               "name": "Headline",
+               "content": "能自己操作电脑了",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n85",
+             "name": "Entry 速度",
+             "width": 470,
+             "height": 44,
+             "fill": "$card",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 10,
+             "padding": [
+              0,
+              12
+             ],
+             "alignItems": "center",
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n83",
+               "name": "Pill 速度",
+               "height": 22,
+               "fill": "$accentSoft",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n82",
+                 "name": "Label",
+                 "content": "速度",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n84",
+               "name": "Headline",
+               "content": "等工具的时间被压缩",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n89",
+             "name": "Entry 数字",
+             "width": 470,
+             "height": 44,
+             "fill": "$card",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 10,
+             "padding": [
+              0,
+              12
+             ],
+             "alignItems": "center",
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n87",
+               "name": "Pill 数字",
+               "height": 22,
+               "fill": "$accentSoft",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n86",
+                 "name": "Label",
+                 "content": "数字",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n88",
+               "name": "Headline",
+               "content": "61.1，超过 M4 的 56.6",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n93",
+             "name": "Entry 开源",
+             "width": 470,
+             "height": 44,
+             "fill": "$card",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 10,
+             "padding": [
+              0,
+              12
+             ],
+             "alignItems": "center",
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n91",
+               "name": "Pill 开源",
+               "height": 22,
+               "fill": "$accentSoft",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n90",
+                 "name": "Label",
+                 "content": "开源",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n92",
+               "name": "Headline",
+               "content": "开源了，权限要自己把关",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n94",
+             "name": "Spacer",
+             "height": "fill_container",
+             "layout": "vertical",
+             "gap": 0,
+             "clip": true,
+             "children": []
+            },
+            {
+             "type": "text",
+             "id": "n95",
+             "name": "Hint",
+             "content": "新建期、渲染都在主操作区；列表只负责选。",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n108",
+           "name": "LogPanel",
+           "width": 470,
+           "height": "fill_container",
+           "fill": "$card",
+           "cornerRadius": 12,
+           "layout": "vertical",
+           "gap": 8,
+           "padding": 16,
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "frame",
+             "id": "n100",
+             "name": "LogHead",
+             "width": "fill_container",
+             "layout": "horizontal",
+             "gap": 0,
+             "alignItems": "center",
+             "justifyContent": "space_between",
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n97",
+               "name": "Label",
+               "content": "渲染日志",
+               "fill": "$dim",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              },
+              {
+               "type": "frame",
+               "id": "n99",
+               "name": "Pill 空闲",
+               "height": 22,
+               "fill": "$code",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n98",
+                 "name": "Label",
+                 "content": "空闲",
+                 "fill": "$dim",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n106",
+             "name": "LogBody",
+             "width": "fill_container",
+             "height": 320,
+             "fill": "$code",
+             "cornerRadius": 8,
+             "layout": "vertical",
+             "gap": 6,
+             "padding": 12,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n101",
+               "name": "L1",
+               "content": "$ pnpm pipe news --date=2026-12-15 --slug=deepseek",
+               "fill": "$ink2",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              },
+              {
+               "type": "text",
+               "id": "n102",
+               "name": "L2",
+               "content": "配音 6/6 · 组装 1386 帧 / 46.2s",
+               "fill": "$ink2",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              },
+              {
+               "type": "text",
+               "id": "n103",
+               "name": "L3",
+               "content": "渲染 portrait 100%",
+               "fill": "$ink2",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              },
+              {
+               "type": "text",
+               "id": "n104",
+               "name": "L4",
+               "content": "上传 2 个对象 → MinIO",
+               "fill": "$ok",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              },
+              {
+               "type": "text",
+               "id": "n105",
+               "name": "L5",
+               "content": "首页 33 条 → index.html",
+               "fill": "$ok",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              }
+             ]
+            },
+            {
+             "type": "text",
+             "id": "n107",
+             "name": "Done",
+             "content": "渲染完成，已上传",
+             "fill": "$ok",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 12,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "n223",
+   "name": "02 新建期",
+   "x": 2800,
+   "y": 0,
+   "width": 1280,
+   "height": 800,
+   "fill": "$bg",
+   "layout": "none",
+   "gap": 0,
+   "clip": true,
+   "children": [
+    {
+     "type": "frame",
+     "id": "n222",
+     "name": "Shell",
+     "x": 0,
+     "y": 0,
+     "width": 1280,
+     "height": 800,
+     "layout": "horizontal",
+     "gap": 0,
+     "clip": true,
+     "children": [
+      {
+       "type": "frame",
+       "id": "n220",
+       "name": "Sidebar",
+       "x": 0,
+       "y": 0,
+       "width": 272,
+       "height": 800,
+       "fill": "$panel",
+       "layout": "vertical",
+       "gap": 14,
+       "padding": [
+        20,
+        16
+       ],
+       "stroke": "$border",
+       "strokeWidth": {
+        "right": 1
+       },
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n185",
+         "name": "Brand",
+         "width": 236,
+         "layout": "vertical",
+         "gap": 12,
+         "padding": [
+          0,
+          2
+         ],
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n183",
+           "name": "Product",
+           "content": "Rune Studio",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 19,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n184",
+           "name": "Sub",
+           "content": "AI 快讯 · 视频流水线",
+           "fill": "$dim",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 11,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n192",
+         "name": "Tabs",
+         "layout": "horizontal",
+         "gap": 6,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n187",
+           "name": "Tab 期数",
+           "width": 86,
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n186",
+             "name": "Label",
+             "content": "期数",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n189",
+           "name": "Tab 成片库",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n188",
+             "name": "Label",
+             "content": "成片库",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n191",
+           "name": "Tab 文档",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n190",
+             "name": "Label",
+             "content": "文档",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n217",
+         "name": "List",
+         "width": "fill_container",
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n195",
+           "name": "Item 2026-12-15 · deepseek",
+           "width": "fill_container",
+           "height": 48,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n193",
+             "name": "Title",
+             "content": "2026-12-15 · deepseek",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n194",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n198",
+           "name": "Item 2026-12-15 · llmtool",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n196",
+             "name": "Title",
+             "content": "2026-12-15 · llmtool",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n197",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n201",
+           "name": "Item 2026-12-14 · m4-cost",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n199",
+             "name": "Title",
+             "content": "2026-12-14 · m4-cost",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n200",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n204",
+           "name": "Item 2026-12-14 · split-v4",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n202",
+             "name": "Title",
+             "content": "2026-12-14 · split-v4",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n203",
+             "name": "Meta",
+             "content": "仅脚本",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n207",
+           "name": "Item 2026-12-14 · split",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n205",
+             "name": "Title",
+             "content": "2026-12-14 · split",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n206",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n210",
+           "name": "Item 2026-12-11 · subq",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n208",
+             "name": "Title",
+             "content": "2026-12-11 · subq",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n209",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n213",
+           "name": "Item 2026-12-11 · qwensvg",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n211",
+             "name": "Title",
+             "content": "2026-12-11 · qwensvg",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n212",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n216",
+           "name": "Item 2026-12-11 · mim",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n214",
+             "name": "Title",
+             "content": "2026-12-11 · mim",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n215",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n218",
+         "name": "Spacer",
+         "width": "fill_container",
+         "height": "fill_container",
+         "layout": "vertical",
+         "gap": 0,
+         "clip": true,
+         "children": []
+        },
+        {
+         "type": "text",
+         "id": "n219",
+         "name": "Status",
+         "content": "25 期 · E:git\u000bid",
+         "fill": "$dim",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 10,
+         "fontWeight": "normal",
+         "letterSpacing": 0,
+         "width": 232,
+         "textGrowth": "fixed-width"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n221",
+       "name": "Main",
+       "width": 1008,
+       "height": 800,
+       "fill": "$bg",
+       "layout": "vertical",
+       "gap": 12,
+       "padding": 26,
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n153",
+         "name": "Header",
+         "width": 956,
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n151",
+           "name": "Title",
+           "content": "新建一期",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 26,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n152",
+           "name": "Meta",
+           "content": "生成 ai-news-<日期>[-slug].json，含 1 条占位条目",
+           "fill": "$dim",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 12,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n173",
+         "name": "Form",
+         "width": 956,
+         "fill": "$card",
+         "cornerRadius": 14,
+         "layout": "vertical",
+         "gap": 14,
+         "padding": 22,
+         "stroke": "$border",
+         "strokeWidth": 1,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n166",
+           "name": "Fields",
+           "layout": "horizontal",
+           "gap": 12,
+           "alignItems": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "frame",
+             "id": "n157",
+             "name": "DateF",
+             "layout": "vertical",
+             "gap": 6,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n154",
+               "name": "LB",
+               "content": "日期",
+               "fill": "$dim",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              },
+              {
+               "type": "frame",
+               "id": "n156",
+               "name": "DateI",
+               "width": 150,
+               "height": 38,
+               "fill": "$bg",
+               "cornerRadius": 8,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                0,
+                12
+               ],
+               "justifyContent": "center",
+               "stroke": "$border",
+               "strokeWidth": 1,
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n155",
+                 "name": "V",
+                 "content": "2026-12-15",
+                 "fill": "$ink",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 13,
+                 "fontWeight": "normal",
+                 "letterSpacing": 0
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n161",
+             "name": "SlugF",
+             "layout": "vertical",
+             "gap": 6,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n158",
+               "name": "LB",
+               "content": "slug（可空）",
+               "fill": "$dim",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              },
+              {
+               "type": "frame",
+               "id": "n160",
+               "name": "SlugI",
+               "width": 170,
+               "height": 38,
+               "fill": "$bg",
+               "cornerRadius": 8,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                0,
+                12
+               ],
+               "justifyContent": "center",
+               "stroke": "$border",
+               "strokeWidth": 1,
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n159",
+                 "name": "V",
+                 "content": "deepseek-r2",
+                 "fill": "$dim",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 13,
+                 "fontWeight": "normal",
+                 "letterSpacing": 0
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n165",
+             "name": "TitleF",
+             "layout": "vertical",
+             "gap": 6,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n162",
+               "name": "LB",
+               "content": "标题",
+               "fill": "$dim",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              },
+              {
+               "type": "frame",
+               "id": "n164",
+               "name": "TitleI",
+               "width": 420,
+               "height": 38,
+               "fill": "$bg",
+               "cornerRadius": 8,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                0,
+                12
+               ],
+               "justifyContent": "center",
+               "stroke": "$border",
+               "strokeWidth": 1,
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n163",
+                 "name": "V",
+                 "content": "DeepSeek CFG 更新了什么",
+                 "fill": "$ink",
+                 "fontFamily": "Inter",
+                 "fontSize": 13,
+                 "fontWeight": "normal",
+                 "letterSpacing": 0
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n171",
+           "name": "FormActions",
+           "layout": "horizontal",
+           "gap": 8,
+           "clip": true,
+           "children": [
+            {
+             "type": "frame",
+             "id": "n168",
+             "name": "Btn 创建",
+             "height": 32,
+             "fill": "$accent",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 0,
+             "padding": [
+              0,
+              14
+             ],
+             "alignItems": "center",
+             "justifyContent": "center",
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n167",
+               "name": "Label",
+               "content": "创建",
+               "fill": "#FFFFFF",
+               "fontFamily": "Inter",
+               "fontSize": 13,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n170",
+             "name": "Btn 取消新建",
+             "height": 32,
+             "fill": "$card",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 0,
+             "padding": [
+              0,
+              14
+             ],
+             "alignItems": "center",
+             "justifyContent": "center",
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n169",
+               "name": "Label",
+               "content": "取消新建",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 13,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "text",
+           "id": "n172",
+           "name": "Note",
+           "content": "创建后进入该期详情：打开成片、渲染并上传、查看日志。",
+           "fill": "$dim",
+           "fontFamily": "Inter",
+           "fontSize": 12,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n182",
+         "name": "Preview",
+         "width": 956,
+         "height": "fill_container",
+         "layout": "horizontal",
+         "gap": 16,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n177",
+           "name": "Result",
+           "width": 470,
+           "fill": "$card",
+           "cornerRadius": 12,
+           "layout": "vertical",
+           "gap": 8,
+           "padding": 18,
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n174",
+             "name": "Label",
+             "content": "生成的文件",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            },
+            {
+             "type": "text",
+             "id": "n175",
+             "name": "Code",
+             "content": "data/ai-news-2026-12-15-deepseek-r2.json",
+             "fill": "$accent",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 430,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n176",
+             "name": "Fields",
+             "content": "date · brand · intro.title · items[] · outro",
+             "fill": "$ink2",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n181",
+           "name": "Rules",
+           "width": 470,
+           "fill": "$card",
+           "cornerRadius": 12,
+           "layout": "vertical",
+           "gap": 8,
+           "padding": 18,
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n178",
+             "name": "Label",
+             "content": "校验",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            },
+            {
+             "type": "text",
+             "id": "n179",
+             "name": "R1",
+             "content": "日期必须是 YYYY-MM-DD；标题必填。",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            },
+            {
+             "type": "text",
+             "id": "n180",
+             "name": "R2",
+             "content": "同名文件已存在时拒绝覆盖并提示。",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "n295",
+   "name": "03 成片库·内嵌播放",
+   "x": 4200,
+   "y": 0,
+   "width": 1280,
+   "height": 800,
+   "fill": "$bg",
+   "layout": "none",
+   "gap": 0,
+   "clip": true,
+   "children": [
+    {
+     "type": "frame",
+     "id": "n294",
+     "name": "Shell",
+     "x": 0,
+     "y": 0,
+     "width": 1280,
+     "height": 800,
+     "layout": "horizontal",
+     "gap": 0,
+     "clip": true,
+     "children": [
+      {
+       "type": "frame",
+       "id": "n292",
+       "name": "Sidebar",
+       "x": 0,
+       "y": 0,
+       "width": 272,
+       "height": 800,
+       "fill": "$panel",
+       "layout": "vertical",
+       "gap": 14,
+       "padding": [
+        20,
+        16
+       ],
+       "stroke": "$border",
+       "strokeWidth": {
+        "right": 1
+       },
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n257",
+         "name": "Brand",
+         "width": 236,
+         "layout": "vertical",
+         "gap": 12,
+         "padding": [
+          0,
+          2
+         ],
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n255",
+           "name": "Product",
+           "content": "Rune Studio",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 19,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n256",
+           "name": "Sub",
+           "content": "AI 快讯 · 视频流水线",
+           "fill": "$dim",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 11,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n264",
+         "name": "Tabs",
+         "layout": "horizontal",
+         "gap": 6,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n259",
+           "name": "Tab 期数",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n258",
+             "name": "Label",
+             "content": "期数",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n261",
+           "name": "Tab 成片库",
+           "width": 86,
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n260",
+             "name": "Label",
+             "content": "成片库",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n263",
+           "name": "Tab 文档",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n262",
+             "name": "Label",
+             "content": "文档",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n289",
+         "name": "List",
+         "width": "fill_container",
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n267",
+           "name": "Item deepseek/portrait",
+           "width": "fill_container",
+           "height": 48,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n265",
+             "name": "Title",
+             "content": "deepseek/portrait",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n266",
+             "name": "Meta",
+             "content": "2026-12-15 · 13.7 MB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n270",
+           "name": "Item llmtool/portrait",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n268",
+             "name": "Title",
+             "content": "llmtool/portrait",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n269",
+             "name": "Meta",
+             "content": "2026-12-15 · 19.9 MB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n273",
+           "name": "Item m4-cost/portrait",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n271",
+             "name": "Title",
+             "content": "m4-cost/portrait",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n272",
+             "name": "Meta",
+             "content": "2026-12-14 · 13.9 MB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n276",
+           "name": "Item split-v5-xhs/portrait",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n274",
+             "name": "Title",
+             "content": "split-v5-xhs/portrait",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n275",
+             "name": "Meta",
+             "content": "2026-12-14 · 18.5 MB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n279",
+           "name": "Item subq/portrait",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n277",
+             "name": "Title",
+             "content": "subq/portrait",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n278",
+             "name": "Meta",
+             "content": "2026-12-11 · 23.5 MB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n282",
+           "name": "Item qwensvg/portrait",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n280",
+             "name": "Title",
+             "content": "qwensvg/portrait",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n281",
+             "name": "Meta",
+             "content": "2026-12-11 · 22.1 MB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n285",
+           "name": "Item mim/portrait",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n283",
+             "name": "Title",
+             "content": "mim/portrait",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n284",
+             "name": "Meta",
+             "content": "2026-12-11 · 13.7 MB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n288",
+           "name": "Item llmtool/portrait",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n286",
+             "name": "Title",
+             "content": "llmtool/portrait",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n287",
+             "name": "Meta",
+             "content": "2026-12-11 · 19.9 MB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n290",
+         "name": "Spacer",
+         "width": "fill_container",
+         "height": "fill_container",
+         "layout": "vertical",
+         "gap": 0,
+         "clip": true,
+         "children": []
+        },
+        {
+         "type": "text",
+         "id": "n291",
+         "name": "Status",
+         "content": "成片库 33 条",
+         "fill": "$dim",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 10,
+         "fontWeight": "normal",
+         "letterSpacing": 0,
+         "width": 232,
+         "textGrowth": "fixed-width"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n293",
+       "name": "Main",
+       "width": 1008,
+       "height": 800,
+       "fill": "$bg",
+       "layout": "vertical",
+       "gap": 12,
+       "padding": 26,
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n226",
+         "name": "Header",
+         "width": 956,
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n224",
+           "name": "Title",
+           "content": "deepseek/portrait",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 26,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n225",
+           "name": "Meta",
+           "content": "2026-12-15 · 13.7 MB · videos/ai-news/2026-12-15/deepseek/portrait.mp4",
+           "fill": "$dim",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 12,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n233",
+         "name": "Actions",
+         "layout": "horizontal",
+         "gap": 8,
+         "alignItems": "center",
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n228",
+           "name": "Btn 暂停",
+           "height": 32,
+           "fill": "$accent",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n227",
+             "name": "Label",
+             "content": "暂停",
+             "fill": "#FFFFFF",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n230",
+           "name": "Btn 打开成片库",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n229",
+             "name": "Label",
+             "content": "打开成片库",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n232",
+           "name": "Btn 刷新",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n231",
+             "name": "Label",
+             "content": "刷新",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n254",
+         "name": "PlayerRow",
+         "width": 956,
+         "height": "fill_container",
+         "layout": "horizontal",
+         "gap": 22,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n243",
+           "name": "Video",
+           "width": 300,
+           "height": 534,
+           "fill": "$night",
+           "cornerRadius": 14,
+           "layout": "vertical",
+           "gap": 0,
+           "padding": 18,
+           "justifyContent": "space_between",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "frame",
+             "id": "n237",
+             "name": "Top",
+             "width": "fill_container",
+             "layout": "horizontal",
+             "gap": 0,
+             "alignItems": "center",
+             "justifyContent": "space_between",
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n235",
+               "name": "Pill AI 快讯",
+               "height": 22,
+               "fill": "#EEEAFF",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n234",
+                 "name": "Label",
+                 "content": "AI 快讯",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n236",
+               "name": "Date",
+               "content": "2026-12-15",
+               "fill": "#B9B1A3",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 10,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n241",
+             "name": "TitleBlock",
+             "width": "fill_container",
+             "layout": "vertical",
+             "gap": 10,
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n238",
+               "name": "Bar",
+               "width": 4,
+               "height": 64,
+               "fill": "$accent",
+               "cornerRadius": 2,
+               "layout": "vertical",
+               "gap": 0,
+               "clip": true,
+               "children": []
+              },
+              {
+               "type": "text",
+               "id": "n239",
+               "name": "VTitle",
+               "content": "DeepSeek V4.1\nFlash 1214 更新",
+               "fill": "#FFFFFF",
+               "fontFamily": "Inter",
+               "fontSize": 26,
+               "fontWeight": "800",
+               "letterSpacing": 0,
+               "lineHeight": 1.15
+              },
+              {
+               "type": "text",
+               "id": "n240",
+               "name": "VSub",
+               "content": "新版能自己操作电脑了",
+               "fill": "#C8C2B8",
+               "fontFamily": "Inter",
+               "fontSize": 13,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "text",
+             "id": "n242",
+             "name": "Caption",
+             "content": "网页、App 和 API 都已经换成新版。",
+             "fill": "#FFFFFF",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n253",
+           "name": "Info",
+           "width": 620,
+           "height": "fill_container",
+           "layout": "vertical",
+           "gap": 12,
+           "clip": true,
+           "children": [
+            {
+             "type": "frame",
+             "id": "n247",
+             "name": "Card",
+             "width": "fill_container",
+             "fill": "$card",
+             "cornerRadius": 12,
+             "layout": "vertical",
+             "gap": 8,
+             "padding": 18,
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n244",
+               "name": "Label",
+               "content": "当前播放",
+               "fill": "$dim",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              },
+              {
+               "type": "text",
+               "id": "n245",
+               "name": "Name",
+               "content": "deepseek/portrait · 87.4s · 1080×1920",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              },
+              {
+               "type": "text",
+               "id": "n246",
+               "name": "Hint",
+               "content": "播放器为 Rune 原生 Player，从 MinIO URL 直接播放；点暂停可停住。",
+               "fill": "$dim",
+               "fontFamily": "Inter",
+               "fontSize": 12,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 560,
+               "textGrowth": "fixed-width"
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n252",
+             "name": "Next",
+             "width": "fill_container",
+             "fill": "$card",
+             "cornerRadius": 12,
+             "layout": "vertical",
+             "gap": 10,
+             "padding": 18,
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n248",
+               "name": "Label",
+               "content": "发布前检查",
+               "fill": "$dim",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              },
+              {
+               "type": "text",
+               "id": "n249",
+               "name": "C1",
+               "content": "✓ 标题含 1214，与正文版本号一致",
+               "fill": "$ink2",
+               "fontFamily": "Inter",
+               "fontSize": 12,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              },
+              {
+               "type": "text",
+               "id": "n250",
+               "name": "C2",
+               "content": "✓ 无其他平台界面截图",
+               "fill": "$ink2",
+               "fontFamily": "Inter",
+               "fontSize": 12,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              },
+              {
+               "type": "text",
+               "id": "n251",
+               "name": "C3",
+               "content": "○ 待填：小红书标题与文案",
+               "fill": "$warn",
+               "fontFamily": "Inter",
+               "fontSize": 12,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "n353",
+   "name": "04 文档中心·链接导入",
+   "x": 5600,
+   "y": 0,
+   "width": 1280,
+   "height": 800,
+   "fill": "$bg",
+   "layout": "none",
+   "gap": 0,
+   "clip": true,
+   "children": [
+    {
+     "type": "frame",
+     "id": "n352",
+     "name": "Shell",
+     "x": 0,
+     "y": 0,
+     "width": 1280,
+     "height": 800,
+     "layout": "horizontal",
+     "gap": 0,
+     "clip": true,
+     "children": [
+      {
+       "type": "frame",
+       "id": "n350",
+       "name": "Sidebar",
+       "x": 0,
+       "y": 0,
+       "width": 272,
+       "height": 800,
+       "fill": "$panel",
+       "layout": "vertical",
+       "gap": 14,
+       "padding": [
+        20,
+        16
+       ],
+       "stroke": "$border",
+       "strokeWidth": {
+        "right": 1
+       },
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n324",
+         "name": "Brand",
+         "width": 236,
+         "layout": "vertical",
+         "gap": 12,
+         "padding": [
+          0,
+          2
+         ],
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n322",
+           "name": "Product",
+           "content": "Rune Studio",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 19,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n323",
+           "name": "Sub",
+           "content": "AI 快讯 · 视频流水线",
+           "fill": "$dim",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 11,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n331",
+         "name": "Tabs",
+         "layout": "horizontal",
+         "gap": 6,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n326",
+           "name": "Tab 期数",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n325",
+             "name": "Label",
+             "content": "期数",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n328",
+           "name": "Tab 成片库",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n327",
+             "name": "Label",
+             "content": "成片库",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n330",
+           "name": "Tab 文档",
+           "width": 86,
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n329",
+             "name": "Label",
+             "content": "文档",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n347",
+         "name": "List",
+         "width": "fill_container",
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n334",
+           "name": "Item news261214.md",
+           "width": "fill_container",
+           "height": 48,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n332",
+             "name": "Title",
+             "content": "news261214.md",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n333",
+             "name": "Meta",
+             "content": "2026-12-15T06:17 · 5.3 KB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n337",
+           "name": "Item 小红书发布稿.md",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n335",
+             "name": "Title",
+             "content": "小红书发布稿.md",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n336",
+             "name": "Meta",
+             "content": "2026-12-11T01:37 · 2 KB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n340",
+           "name": "Item 千问团队提出QwenSVG早报.md",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n338",
+             "name": "Title",
+             "content": "千问团队提出QwenSVG早报.md",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n339",
+             "name": "Meta",
+             "content": "2026-12-11T06:52 · 55 KB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n343",
+           "name": "Item MiniMaxM4限免五天.md",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n341",
+             "name": "Title",
+             "content": "MiniMaxM4限免五天.md",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n342",
+             "name": "Meta",
+             "content": "2026-12-08T06:44 · 4 KB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n346",
+           "name": "Item 谷歌NanoBanana3.md",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n344",
+             "name": "Title",
+             "content": "谷歌NanoBanana3.md",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n345",
+             "name": "Meta",
+             "content": "2026-12-09T01:33 · 11 KB",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n348",
+         "name": "Spacer",
+         "width": "fill_container",
+         "height": "fill_container",
+         "layout": "vertical",
+         "gap": 0,
+         "clip": true,
+         "children": []
+        },
+        {
+         "type": "text",
+         "id": "n349",
+         "name": "Status",
+         "content": "文档 15 个",
+         "fill": "$dim",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 10,
+         "fontWeight": "normal",
+         "letterSpacing": 0,
+         "width": 232,
+         "textGrowth": "fixed-width"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n351",
+       "name": "Main",
+       "width": 1008,
+       "height": 800,
+       "fill": "$bg",
+       "layout": "vertical",
+       "gap": 12,
+       "padding": 26,
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n306",
+         "name": "ImportBar",
+         "width": 956,
+         "layout": "horizontal",
+         "gap": 8,
+         "alignItems": "center",
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n297",
+           "name": "UrlInput",
+           "width": 420,
+           "height": 38,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "padding": [
+            0,
+            12
+           ],
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n296",
+             "name": "P",
+             "content": "粘贴文章链接，按回车或点导入",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n299",
+           "name": "Btn 导入链接",
+           "height": 32,
+           "fill": "$accent",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n298",
+             "name": "Label",
+             "content": "导入链接",
+             "fill": "#FFFFFF",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n301",
+           "name": "Btn 上传文档",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n300",
+             "name": "Label",
+             "content": "上传文档",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n303",
+           "name": "Btn 新窗口打开",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n302",
+             "name": "Label",
+             "content": "新窗口打开",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n305",
+           "name": "Btn 刷新",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n304",
+             "name": "Label",
+             "content": "刷新",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n321",
+         "name": "DocRow",
+         "width": 956,
+         "height": "fill_container",
+         "layout": "horizontal",
+         "gap": 16,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n313",
+           "name": "Preview",
+           "width": 620,
+           "height": "fill_container",
+           "fill": "$card",
+           "cornerRadius": 12,
+           "layout": "vertical",
+           "gap": 10,
+           "padding": 22,
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n307",
+             "name": "Label",
+             "content": "news261214.md",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            },
+            {
+             "type": "text",
+             "id": "n308",
+             "name": "H1",
+             "content": "DeepSeek V4.1 Flash 进阶更新：自主执行，一步到位",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 19,
+             "fontWeight": "700",
+             "letterSpacing": 0,
+             "width": 570,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n309",
+             "name": "Src",
+             "content": "来源：api-docs.deepseek.com/news/news261214 · 日期 2026-12-15",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 570,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n310",
+             "name": "Body1",
+             "content": "DeepSeek V4.1 Flash 通过英伟达 GPU 和昇腾 950DT 联合训练，现已迭代至最新版本 V4.1-Flash-1214，网页端、APP 与 API 同步变更，调用方式不变。",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "lineHeight": 1.6,
+             "width": 570,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n311",
+             "name": "Body2",
+             "content": "相比 1017 版本，借助并行工具调用，显著压缩了模型等待工具返回的次数与时间。",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "lineHeight": 1.6,
+             "width": 570,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n312",
+             "name": "Body3",
+             "content": "CUA 能力：给权限和指令，模型自己看屏幕、点鼠标、敲键盘。",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "lineHeight": 1.6,
+             "width": 570,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n320",
+           "name": "ImportCard",
+           "width": 320,
+           "height": "fill_container",
+           "fill": "$card",
+           "cornerRadius": 12,
+           "layout": "vertical",
+           "gap": 10,
+           "padding": 18,
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n314",
+             "name": "Label",
+             "content": "导入来源",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            },
+            {
+             "type": "text",
+             "id": "n315",
+             "name": "S1",
+             "content": "公众号文章链接（mp.weixin.qq.com）",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 280,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n316",
+             "name": "S2",
+             "content": "普通网页链接（自动抽正文与图片）",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 280,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n317",
+             "name": "S3",
+             "content": "本机文件（md / 图片 / pdf）",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 12,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 280,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "frame",
+             "id": "n319",
+             "name": "Status",
+             "width": "fill_container",
+             "fill": "$code",
+             "cornerRadius": 8,
+             "layout": "vertical",
+             "gap": 0,
+             "padding": 10,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n318",
+               "name": "ST",
+               "content": "导入完成 · 21 张图片已落盘",
+               "fill": "$ok",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "n443",
+   "name": "05 渲染中状态",
+   "x": 7000,
+   "y": 0,
+   "width": 1280,
+   "height": 800,
+   "fill": "$bg",
+   "layout": "none",
+   "gap": 0,
+   "clip": true,
+   "children": [
+    {
+     "type": "frame",
+     "id": "n442",
+     "name": "Shell",
+     "x": 0,
+     "y": 0,
+     "width": 1280,
+     "height": 800,
+     "layout": "horizontal",
+     "gap": 0,
+     "clip": true,
+     "children": [
+      {
+       "type": "frame",
+       "id": "n440",
+       "name": "Sidebar",
+       "x": 0,
+       "y": 0,
+       "width": 272,
+       "height": 800,
+       "fill": "$panel",
+       "layout": "vertical",
+       "gap": 14,
+       "padding": [
+        20,
+        16
+       ],
+       "stroke": "$border",
+       "strokeWidth": {
+        "right": 1
+       },
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n405",
+         "name": "Brand",
+         "width": 236,
+         "layout": "vertical",
+         "gap": 12,
+         "padding": [
+          0,
+          2
+         ],
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n403",
+           "name": "Product",
+           "content": "Rune Studio",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 19,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n404",
+           "name": "Sub",
+           "content": "AI 快讯 · 视频流水线",
+           "fill": "$dim",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 11,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n412",
+         "name": "Tabs",
+         "layout": "horizontal",
+         "gap": 6,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n407",
+           "name": "Tab 期数",
+           "width": 86,
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n406",
+             "name": "Label",
+             "content": "期数",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n409",
+           "name": "Tab 成片库",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n408",
+             "name": "Label",
+             "content": "成片库",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n411",
+           "name": "Tab 文档",
+           "width": 86,
+           "height": 32,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 0,
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n410",
+             "name": "Label",
+             "content": "文档",
+             "fill": "$dim",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n437",
+         "name": "List",
+         "width": "fill_container",
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n415",
+           "name": "Item 2026-12-15 · deepseek",
+           "width": "fill_container",
+           "height": 48,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n413",
+             "name": "Title",
+             "content": "2026-12-15 · deepseek",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "700",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n414",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n418",
+           "name": "Item 2026-12-15 · llmtool",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n416",
+             "name": "Title",
+             "content": "2026-12-15 · llmtool",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n417",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n421",
+           "name": "Item 2026-12-14 · m4-cost",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n419",
+             "name": "Title",
+             "content": "2026-12-14 · m4-cost",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n420",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n424",
+           "name": "Item 2026-12-14 · split-v4",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n422",
+             "name": "Title",
+             "content": "2026-12-14 · split-v4",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n423",
+             "name": "Meta",
+             "content": "仅脚本",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n427",
+           "name": "Item 2026-12-14 · split",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n425",
+             "name": "Title",
+             "content": "2026-12-14 · split",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n426",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n430",
+           "name": "Item 2026-12-11 · subq",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n428",
+             "name": "Title",
+             "content": "2026-12-11 · subq",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n429",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n433",
+           "name": "Item 2026-12-11 · qwensvg",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n431",
+             "name": "Title",
+             "content": "2026-12-11 · qwensvg",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n432",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n436",
+           "name": "Item 2026-12-11 · mim",
+           "width": "fill_container",
+           "height": 48,
+           "cornerRadius": 8,
+           "layout": "vertical",
+           "gap": 1,
+           "padding": [
+            8,
+            10
+           ],
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n434",
+             "name": "Title",
+             "content": "2026-12-11 · mim",
+             "fill": "$ink2",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            },
+            {
+             "type": "text",
+             "id": "n435",
+             "name": "Meta",
+             "content": "已出片",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0,
+             "width": 232,
+             "textGrowth": "fixed-width"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n438",
+         "name": "Spacer",
+         "width": "fill_container",
+         "height": "fill_container",
+         "layout": "vertical",
+         "gap": 0,
+         "clip": true,
+         "children": []
+        },
+        {
+         "type": "text",
+         "id": "n439",
+         "name": "Status",
+         "content": "渲染中 · deepseek",
+         "fill": "$dim",
+         "fontFamily": "IBM Plex Mono",
+         "fontSize": 10,
+         "fontWeight": "normal",
+         "letterSpacing": 0,
+         "width": 232,
+         "textGrowth": "fixed-width"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "n441",
+       "name": "Main",
+       "width": 1008,
+       "height": 800,
+       "fill": "$bg",
+       "layout": "vertical",
+       "gap": 12,
+       "padding": 26,
+       "clip": true,
+       "children": [
+        {
+         "type": "frame",
+         "id": "n356",
+         "name": "Header",
+         "width": 956,
+         "layout": "vertical",
+         "gap": 4,
+         "clip": true,
+         "children": [
+          {
+           "type": "text",
+           "id": "n354",
+           "name": "Title",
+           "content": "DeepSeek V4.1 Flash 1214 更新",
+           "fill": "$ink",
+           "fontFamily": "Inter",
+           "fontSize": 26,
+           "fontWeight": "700",
+           "letterSpacing": 0
+          },
+          {
+           "type": "text",
+           "id": "n355",
+           "name": "Meta",
+           "content": "2026-12-15 · deepseek · 4 条 · 渲染中",
+           "fill": "$warn",
+           "fontFamily": "IBM Plex Mono",
+           "fontSize": 12,
+           "fontWeight": "normal",
+           "letterSpacing": 0
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n369",
+         "name": "Actions",
+         "layout": "horizontal",
+         "gap": 8,
+         "alignItems": "center",
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n358",
+           "name": "Btn 打开成片",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n357",
+             "name": "Label",
+             "content": "打开成片",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n360",
+           "name": "Btn 打开脚本",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n359",
+             "name": "Label",
+             "content": "打开脚本",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n362",
+           "name": "Btn 渲染中…",
+           "height": 32,
+           "fill": "$accent",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n361",
+             "name": "Label",
+             "content": "渲染中…",
+             "fill": "#FFFFFF",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n364",
+           "name": "Btn 新建期",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n363",
+             "name": "Label",
+             "content": "新建期",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n366",
+           "name": "Btn 成片库",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n365",
+             "name": "Label",
+             "content": "成片库",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n368",
+           "name": "Btn 刷新",
+           "height": 32,
+           "fill": "$card",
+           "cornerRadius": 8,
+           "layout": "horizontal",
+           "gap": 0,
+           "padding": [
+            0,
+            14
+           ],
+           "alignItems": "center",
+           "justifyContent": "center",
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n367",
+             "name": "Label",
+             "content": "刷新",
+             "fill": "$ink",
+             "fontFamily": "Inter",
+             "fontSize": 13,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "frame",
+         "id": "n402",
+         "name": "Body",
+         "width": 956,
+         "height": "fill_container",
+         "layout": "horizontal",
+         "gap": 16,
+         "clip": true,
+         "children": [
+          {
+           "type": "frame",
+           "id": "n388",
+           "name": "Entries",
+           "width": 470,
+           "height": "fill_container",
+           "layout": "vertical",
+           "gap": 8,
+           "clip": true,
+           "children": [
+            {
+             "type": "text",
+             "id": "n370",
+             "name": "Label",
+             "content": "条目",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "600",
+             "letterSpacing": 0
+            },
+            {
+             "type": "frame",
+             "id": "n374",
+             "name": "Entry CUA",
+             "width": 470,
+             "height": 44,
+             "fill": "$accentSoft",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 10,
+             "padding": [
+              0,
+              12
+             ],
+             "alignItems": "center",
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n372",
+               "name": "Pill CUA",
+               "height": 22,
+               "fill": "#FFFFFF",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n371",
+                 "name": "Label",
+                 "content": "CUA",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n373",
+               "name": "Headline",
+               "content": "能自己操作电脑了",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n378",
+             "name": "Entry 速度",
+             "width": 470,
+             "height": 44,
+             "fill": "$card",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 10,
+             "padding": [
+              0,
+              12
+             ],
+             "alignItems": "center",
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n376",
+               "name": "Pill 速度",
+               "height": 22,
+               "fill": "$accentSoft",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n375",
+                 "name": "Label",
+                 "content": "速度",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n377",
+               "name": "Headline",
+               "content": "等工具的时间被压缩",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n382",
+             "name": "Entry 数字",
+             "width": 470,
+             "height": 44,
+             "fill": "$card",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 10,
+             "padding": [
+              0,
+              12
+             ],
+             "alignItems": "center",
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n380",
+               "name": "Pill 数字",
+               "height": 22,
+               "fill": "$accentSoft",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n379",
+                 "name": "Label",
+                 "content": "数字",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n381",
+               "name": "Headline",
+               "content": "61.1，超过 M4 的 56.6",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n386",
+             "name": "Entry 开源",
+             "width": 470,
+             "height": 44,
+             "fill": "$card",
+             "cornerRadius": 8,
+             "layout": "horizontal",
+             "gap": 10,
+             "padding": [
+              0,
+              12
+             ],
+             "alignItems": "center",
+             "stroke": "$border",
+             "strokeWidth": 1,
+             "clip": true,
+             "children": [
+              {
+               "type": "frame",
+               "id": "n384",
+               "name": "Pill 开源",
+               "height": 22,
+               "fill": "$accentSoft",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n383",
+                 "name": "Label",
+                 "content": "开源",
+                 "fill": "$accent",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "id": "n385",
+               "name": "Headline",
+               "content": "开源了，权限要自己把关",
+               "fill": "$ink",
+               "fontFamily": "Inter",
+               "fontSize": 14,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n387",
+             "name": "Spacer",
+             "height": "fill_container",
+             "layout": "vertical",
+             "gap": 0,
+             "clip": true,
+             "children": []
+            }
+           ]
+          },
+          {
+           "type": "frame",
+           "id": "n401",
+           "name": "LogPanel",
+           "width": 470,
+           "height": "fill_container",
+           "fill": "$card",
+           "cornerRadius": 12,
+           "layout": "vertical",
+           "gap": 10,
+           "padding": 16,
+           "stroke": "$border",
+           "strokeWidth": 1,
+           "clip": true,
+           "children": [
+            {
+             "type": "frame",
+             "id": "n392",
+             "name": "LogHead",
+             "width": "fill_container",
+             "layout": "horizontal",
+             "gap": 0,
+             "alignItems": "center",
+             "justifyContent": "space_between",
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n389",
+               "name": "Label",
+               "content": "渲染日志",
+               "fill": "$dim",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "600",
+               "letterSpacing": 0
+              },
+              {
+               "type": "frame",
+               "id": "n391",
+               "name": "Pill 渲染中",
+               "height": 22,
+               "fill": "#FBF0DE",
+               "cornerRadius": 11,
+               "layout": "vertical",
+               "gap": 0,
+               "padding": [
+                3,
+                9
+               ],
+               "alignItems": "center",
+               "justifyContent": "center",
+               "clip": true,
+               "children": [
+                {
+                 "type": "text",
+                 "id": "n390",
+                 "name": "Label",
+                 "content": "渲染中",
+                 "fill": "$warn",
+                 "fontFamily": "IBM Plex Mono",
+                 "fontSize": 11,
+                 "fontWeight": "600",
+                 "letterSpacing": 0
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "type": "frame",
+             "id": "n393",
+             "name": "Progress",
+             "width": "fill_container",
+             "height": 6,
+             "fill": "$code",
+             "cornerRadius": 3,
+             "layout": "vertical",
+             "gap": 0,
+             "clip": true,
+             "children": []
+            },
+            {
+             "type": "frame",
+             "id": "n399",
+             "name": "LogBody",
+             "width": "fill_container",
+             "height": 340,
+             "fill": "$code",
+             "cornerRadius": 8,
+             "layout": "vertical",
+             "gap": 6,
+             "padding": 12,
+             "clip": true,
+             "children": [
+              {
+               "type": "text",
+               "id": "n394",
+               "name": "L1",
+               "content": "$ pnpm pipe news --date=2026-12-15 --slug=deepseek",
+               "fill": "$ink2",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              },
+              {
+               "type": "text",
+               "id": "n395",
+               "name": "L2",
+               "content": "配音 1/6 intro",
+               "fill": "$ink2",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              },
+              {
+               "type": "text",
+               "id": "n396",
+               "name": "L3",
+               "content": "配音 2/6 item-0",
+               "fill": "$ink2",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              },
+              {
+               "type": "text",
+               "id": "n397",
+               "name": "L4",
+               "content": "配音 3/6 item-1",
+               "fill": "$ink2",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              },
+              {
+               "type": "text",
+               "id": "n398",
+               "name": "L5",
+               "content": "组装 1386 帧 / 46.2s",
+               "fill": "$ink2",
+               "fontFamily": "IBM Plex Mono",
+               "fontSize": 11,
+               "fontWeight": "normal",
+               "letterSpacing": 0,
+               "width": 390,
+               "textGrowth": "fixed-width"
+              }
+             ]
+            },
+            {
+             "type": "text",
+             "id": "n400",
+             "name": "Tip",
+             "content": "进度行已过滤，日志只留关键步骤",
+             "fill": "$dim",
+             "fontFamily": "IBM Plex Mono",
+             "fontSize": 11,
+             "fontWeight": "normal",
+             "letterSpacing": 0
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "variables": {
+  "bg": {
+   "type": "color",
+   "value": "#F4F1EA"
+  },
+  "panel": {
+   "type": "color",
+   "value": "#FBFAF6"
+  },
+  "card": {
+   "type": "color",
+   "value": "#FFFFFF"
+  },
+  "border": {
+   "type": "color",
+   "value": "#E5DFD3"
+  },
+  "ink": {
+   "type": "color",
+   "value": "#1B1915"
+  },
+  "ink2": {
+   "type": "color",
+   "value": "#4A463D"
+  },
+  "dim": {
+   "type": "color",
+   "value": "#8A8375"
+  },
+  "accent": {
+   "type": "color",
+   "value": "#4F3DF0"
+  },
+  "accentSoft": {
+   "type": "color",
+   "value": "#EEEAFF"
+  },
+  "ok": {
+   "type": "color",
+   "value": "#1D8A6B"
+  },
+  "warn": {
+   "type": "color",
+   "value": "#C7781A"
+  },
+  "danger": {
+   "type": "color",
+   "value": "#C0442F"
+  },
+  "night": {
+   "type": "color",
+   "value": "#12100D"
+  },
+  "code": {
+   "type": "color",
+   "value": "#F0ECE2"
+  }
+ }
+}

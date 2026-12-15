@@ -48,6 +48,7 @@ cargo run --locked
 
 ## 文档
 
+- [UI 设计稿](design/README.md)（`design/rune-studio.pen` + 6 张画板截图）
 - [产品定义](docs/PRODUCT.md)
 - [PRD v0.1](docs/PRD.md)
 - [路线图](docs/ROADMAP.md)
