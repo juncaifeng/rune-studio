@@ -86,6 +86,9 @@ pub struct State {
     pub log_shown: String,
     pub waker: Option<Waker>,
     pub task: Option<Task>,
+    pub progress: u32,
+    pub render_progress: Arc<Mutex<u32>>,
+    pub query: rune::TextEdit,
     // 内嵌播放
     pub player: Option<rune::Player>,
     // 新建期
@@ -122,6 +125,9 @@ impl State {
             log_shown: String::new(),
             waker: None,
             task: None,
+            progress: 0,
+            render_progress: Arc::new(Mutex::new(0)),
+            query: rune::TextEdit::new(""),
             player: None,
             new_open: false,
             new_date: rune::TextEdit::new(""),
@@ -359,7 +365,7 @@ impl State {
                 .arg("pnpm")
                 .arg("ingest")
                 .arg(&url);
-            run_command(&mut cmd, log, exit, waker);
+            run_command(&mut cmd, log, exit, waker, None);
         });
     }
 
@@ -386,6 +392,10 @@ impl State {
         if let Ok(mut ex) = self.render_exit.lock() {
             *ex = None;
         }
+        if let Ok(mut p) = self.render_progress.lock() {
+            *p = 0;
+        }
+        self.progress = 0;
         self.log_shown.clear();
         self.rendering = true;
         self.task = Some(Task::Render);
@@ -394,6 +404,7 @@ impl State {
         let root = self.root.clone();
         let log = Arc::clone(&self.render_log);
         let exit = Arc::clone(&self.render_exit);
+        let progress = Arc::clone(&self.render_progress);
         let waker = self.waker.clone();
 
         std::thread::spawn(move || {
@@ -415,7 +426,7 @@ impl State {
             if !slug.is_empty() {
                 cmd.arg(format!("--slug={}", slug));
             }
-            run_command(&mut cmd, log, exit, waker);
+            run_command(&mut cmd, log, exit, waker, Some(progress));
         });
     }
 
@@ -432,6 +443,11 @@ impl State {
             .unwrap_or_default();
         if snapshot != self.log_shown {
             self.log_shown = snapshot;
+            changed = true;
+        }
+        let pct = self.render_progress.lock().map(|p| *p).unwrap_or(0);
+        if pct != self.progress {
+            self.progress = pct;
             changed = true;
         }
         let code = self.render_exit.lock().ok().and_then(|c| *c);
@@ -545,13 +561,6 @@ impl State {
         self.open_url(&(BASE.to_string() + "index.html"));
     }
 
-    pub fn play_selected_video(&mut self) {
-        if let Some(v) = self.selected_video_item() {
-            let url = BASE.to_string() + &encode_path(&v.href);
-            self.open_url(&url);
-        }
-    }
-
     pub fn open_selected_doc_raw(&mut self) {
         if let Some(d) = self.selected_doc_item() {
             let url = BASE.to_string() + &encode_path(&d.key);
@@ -583,6 +592,7 @@ fn run_command(
     log: Arc<Mutex<String>>,
     exit: Arc<Mutex<Option<i32>>>,
     waker: Option<Waker>,
+    progress: Option<Arc<Mutex<u32>>>,
 ) {
     match cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
         Ok(mut child) => {
@@ -591,19 +601,28 @@ fn run_command(
                 readers.push(std::thread::spawn({
                     let log = Arc::clone(&log);
                     let waker = waker.clone();
-                    move || read_stream(out, log, waker)
+                    let progress = progress.clone();
+                    move || read_stream(out, log, waker, progress)
                 }));
             }
             if let Some(err) = child.stderr.take() {
                 readers.push(std::thread::spawn({
                     let log = Arc::clone(&log);
                     let waker = waker.clone();
-                    move || read_stream(err, log, waker)
+                    let progress = progress.clone();
+                    move || read_stream(err, log, waker, progress)
                 }));
             }
             let code = child.wait().map(|s| s.code().unwrap_or(-1)).unwrap_or(-1);
             for r in readers {
                 let _ = r.join();
+            }
+            if code == 0 {
+                if let Some(p) = &progress {
+                    if let Ok(mut slot) = p.lock() {
+                        *slot = 100;
+                    }
+                }
             }
             if let Ok(mut ex) = exit.lock() {
                 *ex = Some(code);
@@ -623,27 +642,139 @@ fn run_command(
     }
 }
 
-fn read_stream<R: std::io::Read>(reader: R, log: Arc<Mutex<String>>, waker: Option<Waker>) {
+/// 去掉预签名 URL 的 ?X-Amz-... 查询串，避免日志刷屏和泄露临时凭据。
+fn sanitize_urls(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    loop {
+        let http = rest.find("http://");
+        let https = rest.find("https://");
+        let start = match (http, https) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (Some(a), None) => Some(a),
+            (None, Some(b)) => Some(b),
+            _ => None,
+        };
+        let Some(start) = start else {
+            out.push_str(rest);
+            break;
+        };
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        let end = tail
+            .find(|c: char| c.is_whitespace() || c == '（' || c == '）')
+            .unwrap_or(tail.len());
+        let url = &tail[..end];
+        let url = match url.find('?') {
+            Some(q) => &url[..q],
+            None => url,
+        };
+        out.push_str(url);
+        rest = &tail[end..];
+    }
+    out
+}
+
+fn read_stream<R: std::io::Read>(
+    reader: R,
+    log: Arc<Mutex<String>>,
+    waker: Option<Waker>,
+    progress: Option<Arc<Mutex<u32>>>,
+) {
+    // Remotion / TTS 用 \r 在同一条进度行上实时刷新，必须按 \r 或 \n 立即切分，不能等 \n
     let br = BufReader::new(reader);
-    for line in br.lines().map_while(Result::ok) {
-        // Remotion 每帧打一行进度，不要把日志刷爆
-        if line.contains("渲染 portrait") && line.contains('%') {
-            continue;
-        }
-        if let Ok(mut l) = log.lock() {
-            l.push_str(&line);
-            l.push('\n');
-            if l.len() > 12_000 {
-                let mut cut = l.len() - 8_000;
-                while cut < l.len() && !l.is_char_boundary(cut) {
-                    cut += 1;
-                }
-                let tail = l[cut..].to_string();
-                *l = tail;
+    for chunk in br.split(b'\r').map_while(Result::ok) {
+        let text = String::from_utf8_lossy(&chunk);
+        for line in text.split('\n') {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
             }
-        }
-        if let Some(w) = &waker {
-            w();
+            // Remotion 每帧刷新百分比：只更新进度，不进日志正文；开头的 "渲染 portrait ..." 占位行也不留
+            if line.contains("渲染 portrait") && (line.contains('%') || line.ends_with("...")) {
+                if line.contains('%') {
+                    if let Some(p) = &progress {
+                        let digits: String = line
+                            .chars()
+                            .rev()
+                            .skip_while(|c| *c == ' ' || *c == '%')
+                            .take_while(|c| c.is_ascii_digit())
+                            .collect::<String>()
+                            .chars()
+                            .rev()
+                            .collect();
+                        if let Ok(v) = digits.parse::<u32>() {
+                            let scaled = 40 + v.min(100) * 50 / 100;
+                            if let Ok(mut slot) = p.lock() {
+                                if scaled > *slot {
+                                    *slot = scaled;
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(w) = &waker {
+                    w();
+                }
+                continue;
+            }
+            // 按流水线阶段估算进度：配音 6 段占 5-29%，组装 35%，渲染 40-90%，上传 92%，首页 96%
+            if let Some(p) = &progress {
+                let mut next: Option<u32> = None;
+                if line.contains("配音") && line.contains("/6") {
+                    let n = line
+                        .split("/6")
+                        .next()
+                        .and_then(|s| {
+                            s.chars()
+                                .rev()
+                                .take_while(|c| c.is_ascii_digit())
+                                .collect::<String>()
+                                .chars()
+                                .rev()
+                                .collect::<String>()
+                                .parse::<u32>()
+                                .ok()
+                        })
+                        .unwrap_or(0);
+                    next = Some((5 + n.min(6) * 4).min(29));
+                } else if line.contains("渲染") && line.contains("完成") {
+                    next = Some(90);
+                } else if line.contains("组装") {
+                    next = Some(35);
+                } else if line.contains("上传") || line.contains("MinIO") || line.contains("put ")
+                {
+                    next = Some(92);
+                } else if line.contains("首页") || line.contains("index.html") {
+                    next = Some(96);
+                }
+                if let Some(v) = next {
+                    if let Ok(mut slot) = p.lock() {
+                        if v > *slot {
+                            *slot = v;
+                        }
+                    }
+                    if let Some(w) = &waker {
+                        w();
+                    }
+                }
+            }
+            let clean = sanitize_urls(line);
+            if let Ok(mut l) = log.lock() {
+                l.push_str(&clean);
+                l.push('\n');
+                if l.len() > 12_000 {
+                    let mut cut = l.len() - 8_000;
+                    while cut < l.len() && !l.is_char_boundary(cut) {
+                        cut += 1;
+                    }
+                    let tail = l[cut..].to_string();
+                    *l = tail;
+                }
+            }
+            if let Some(w) = &waker {
+                w();
+            }
         }
     }
 }
@@ -733,6 +864,13 @@ pub fn parse_docs_xml(xml: &str) -> Vec<DocItem> {
             continue;
         }
         let name = key.rsplit('/').next().unwrap_or(&key).to_string();
+        let lower = name.to_ascii_lowercase();
+        let is_doc = [".md", ".markdown", ".txt", ".pdf", ".docx", ".json"]
+            .iter()
+            .any(|e| lower.ends_with(e));
+        if !is_doc {
+            continue;
+        }
         out.push(DocItem {
             name,
             size: get("Size").parse().unwrap_or(0),
@@ -886,5 +1024,60 @@ mod tests {
         assert_eq!(docs.len(), 1);
         assert_eq!(docs[0].name, "a.md");
         assert_eq!(docs[0].size, 123);
+    }
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::{read_stream, sanitize_urls};
+    use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn staged_progress_reads_voice_assembly_render_upload() {
+        let log = Arc::new(Mutex::new(String::new()));
+        let p = Arc::new(Mutex::new(0u32));
+        let input = "配音 3/6  item-1\n组装  1390 帧\n渲染 portrait  50%\n渲染 portrait 完成  47.1s\n上传 2 个对象\n";
+        read_stream(
+            std::io::Cursor::new(input.as_bytes()),
+            log.clone(),
+            None,
+            Some(p.clone()),
+        );
+        assert_eq!(*p.lock().unwrap(), 92);
+        let text = log.lock().unwrap().clone();
+        assert!(text.contains("配音 3/6"));
+        assert!(text.contains("渲染 portrait 完成"));
+        assert!(!text.contains("50%"));
+    }
+
+    #[test]
+    fn progress_streams_carriage_return_updates() {
+        let log = Arc::new(Mutex::new(String::new()));
+        let p = Arc::new(Mutex::new(0u32));
+        let input = "配音 1/6 a\r配音 6/6 outro\n组装 1390 帧\r渲染 portrait   0%\r渲染 portrait  42%\r渲染 portrait  99%\n";
+        read_stream(
+            std::io::Cursor::new(input.as_bytes()),
+            log.clone(),
+            None,
+            Some(p.clone()),
+        );
+        // 99% 映射到 40 + 49 = 89，且最后一个 \r 段被立即处理
+        assert_eq!(*p.lock().unwrap(), 89);
+        let text = log.lock().unwrap().clone();
+        assert!(text.contains("配音 6/6 outro"));
+        assert!(text.contains("组装 1390 帧"));
+        assert!(!text.contains("42%"));
+        assert!(!text.contains("渲染 portrait ..."));
+    }
+
+    #[test]
+    fn sanitize_urls_strips_presigned_queries_only() {
+        let line = "存储 videos/portrait.mp4 http://192.168.90.46:9000/vid/x.mp4?X-Amz-Signature=abc&X-Amz-Expires=600";
+        assert_eq!(
+            sanitize_urls(line),
+            "存储 videos/portrait.mp4 http://192.168.90.46:9000/vid/x.mp4"
+        );
+        let plain = "首页 33 条 → http://192.168.90.46:9000/vid/index.html";
+        assert_eq!(sanitize_urls(plain), plain);
     }
 }

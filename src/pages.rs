@@ -2,7 +2,7 @@
 
 use rune::tok::{self, type_, Theme};
 use rune::{col, el, row, text, Cx, El, ScrollSpec, SurfaceFit};
-use rune_kit::{root, Button, Kit, Markdown, TextInput};
+use rune_kit::{root, Button, Kit, Markdown, MissingImage, TextInput};
 
 use crate::state::{Page, State};
 
@@ -23,35 +23,45 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
 }
 
 fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
-    let mut nav = row().w_full().gap(6.0);
+    let mut nav = row().w_full().gap(4.0).padding(3.0).radius(8.0).fill(t.bg);
     for (label, page) in [
         ("期数", Page::Episodes),
         ("成片库", Page::Videos),
         ("文档", Page::Docs),
     ] {
         let active = s.page == page;
-        nav = nav.child(
-            col()
-                .grow(1.0)
-                .h(32.0)
-                .center()
-                .radius(6.0)
-                .fill(if active { t.control_off } else { t.card })
-                .hover(t.press)
-                .cursor(rune::Cursor::Pointer)
-                .on_press(move |s: &mut State| s.set_page(page))
-                .child(text(label).font(type_::LABEL).color(if active {
-                    t.text
-                } else {
-                    t.text_secondary
-                })),
-        );
+        let cell = col()
+            .grow(1.0)
+            .h(28.0)
+            .center()
+            .radius(6.0)
+            .fill(if active { t.card } else { t.bg })
+            .hover(t.press)
+            .cursor(rune::Cursor::Pointer)
+            .on_press(move |s: &mut State| s.set_page(page))
+            .child(text(label).font(type_::LABEL).color(if active {
+                t.text
+            } else {
+                t.text_secondary
+            }));
+        let cell = if active {
+            cell.border(1.0, t.card_border)
+        } else {
+            cell
+        };
+        nav = nav.child(cell);
     }
 
+    let q = s.query.text.trim().to_lowercase();
     let mut list = col().w_full().gap(4.0);
+    let mut shown = 0usize;
     match s.page {
         Page::Episodes => {
             for (i, ep) in s.episodes.iter().enumerate() {
+                if !q.is_empty() && !ep.label().to_lowercase().contains(&q) {
+                    continue;
+                }
+                shown += 1;
                 let active = s.selected == Some(i);
                 list = list.child(
                     list_row(ep.label().as_str(), ep.status(), active, t)
@@ -61,6 +71,10 @@ fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
         }
         Page::Videos => {
             for (i, v) in s.videos.iter().enumerate() {
+                if !q.is_empty() && !(v.name.to_lowercase().contains(&q) || v.date.contains(&q)) {
+                    continue;
+                }
+                shown += 1;
                 let active = s.selected_video == Some(i);
                 let sub = format!("{} · {}", v.date, fmt_size(v.bytes));
                 list = list.child(
@@ -71,6 +85,10 @@ fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
         }
         Page::Docs => {
             for (i, d) in s.docs.iter().enumerate() {
+                if !q.is_empty() && !d.name.to_lowercase().contains(&q) {
+                    continue;
+                }
+                shown += 1;
                 let active = s.selected_doc == Some(i);
                 let sub = format!(
                     "{} · {}",
@@ -85,6 +103,16 @@ fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
         }
     }
 
+    if shown == 0 && !q.is_empty() {
+        list = list.child(
+            col().w_full().padding(8.0).child(
+                text("没有匹配结果")
+                    .font(type_::LABEL)
+                    .color(t.text_secondary),
+            ),
+        );
+    }
+
     let _ = k;
     col()
         .w(300.0)
@@ -97,6 +125,13 @@ fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
             text("AI 快讯 · 视频流水线")
                 .font(type_::LABEL)
                 .color(t.text_secondary),
+        )
+        .child(
+            TextInput::new(&s.query)
+                .width(Some(276.0))
+                .placeholder("搜索期数 / 成片 / 文档")
+                .on_edit(|s: &mut State| &mut s.query)
+                .build(k),
         )
         .child(nav)
         .child(
@@ -159,6 +194,13 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
     for item in &ep.items {
         items = items.child(item_row(item.headline.as_str(), item.tag.as_str(), t));
     }
+    let log_state = if s.rendering {
+        format!("渲染中 {}%", s.progress)
+    } else if s.log_shown.is_empty() {
+        "空闲".to_string()
+    } else {
+        "最近一次".to_string()
+    };
 
     col()
         .grow(1.0)
@@ -187,15 +229,7 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .on_press(|s: &mut State| s.open_script())
                         .build(k),
                 )
-                .child(
-                    Button::new(if s.rendering {
-                        "渲染中…"
-                    } else {
-                        "渲染并上传"
-                    })
-                    .on_press(|s: &mut State| s.start_render())
-                    .build(k),
-                )
+                .child(render_button(s, t, k))
                 .child(
                     Button::new(if s.new_open {
                         "取消新建"
@@ -223,39 +257,107 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
             el().h(0.0)
         })
         .child(
-            col()
+            row()
                 .w_full()
-                .gap(6.0)
-                .child(text("条目").font(type_::LABEL).color(t.text_secondary))
-                .child(items.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0)),
-        )
-        .child(
-            col()
-                .w_full()
-                .gap(4.0)
-                .child(text("渲染日志").font(type_::LABEL).color(t.text_secondary))
+                .grow(1.0)
+                .min_h(0.0)
+                .gap(16.0)
                 .child(
                     col()
-                        .w_full()
-                        .h(150.0)
-                        .padding(10.0)
-                        .radius(8.0)
-                        .fill(t.card)
+                        .grow(1.0)
+                        .h_full()
+                        .min_h(0.0)
+                        .gap(6.0)
+                        .child(text("条目").font(type_::LABEL).color(t.text_secondary))
+                        .child(items.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0)),
+                )
+                .child(
+                    col()
+                        .w(340.0)
+                        .h_full()
+                        .min_h(0.0)
+                        .gap(6.0)
                         .child(
-                            text(if s.log_shown.is_empty() {
-                                "还没有日志"
-                            } else {
-                                s.log_shown.as_str()
-                            })
-                            .font(type_::LABEL)
-                            .color(t.text_secondary)
-                            .wrap()
-                            .scroll(ScrollSpec::default())
-                            .grow(1.0)
-                            .min_h(0.0),
+                            row()
+                                .w_full()
+                                .center_y()
+                                .child(
+                                    text("渲染日志")
+                                        .font(type_::LABEL)
+                                        .color(t.text_secondary)
+                                        .grow(1.0),
+                                )
+                                .child(text(log_state.as_str()).font(type_::LABEL).color(
+                                    if s.rendering {
+                                        t.text
+                                    } else {
+                                        t.text_secondary
+                                    },
+                                )),
+                        )
+                        .child(if s.rendering {
+                            progress_bar(s, t)
+                        } else {
+                            el().h(0.0)
+                        })
+                        .child(
+                            col()
+                                .w_full()
+                                .grow(1.0)
+                                .min_h(0.0)
+                                .padding(10.0)
+                                .radius(8.0)
+                                .fill(t.card)
+                                .child(
+                                    text(if s.log_shown.is_empty() {
+                                        "还没有日志"
+                                    } else {
+                                        s.log_shown.as_str()
+                                    })
+                                    .font(type_::LABEL)
+                                    .color(t.text_secondary)
+                                    .wrap()
+                                    .scroll(ScrollSpec::default())
+                                    .grow(1.0)
+                                    .min_h(0.0),
+                                ),
                         ),
                 ),
         )
+}
+
+fn render_button(s: &State, t: &Theme, k: &Kit) -> El {
+    if s.rendering {
+        row()
+            .h(32.0)
+            .px(14.0)
+            .radius(8.0)
+            .fill(t.control_off)
+            .center_y()
+            .center()
+            .child(text("渲染中…").font(type_::LABEL).color(t.text_secondary))
+    } else {
+        Button::new("渲染并上传")
+            .on_press(|s: &mut State| s.start_render())
+            .build(k)
+    }
+}
+
+fn progress_bar(s: &State, t: &Theme) -> El {
+    let pct = s.progress.clamp(2, 100) as f32;
+    row()
+        .w_full()
+        .h(6.0)
+        .radius(3.0)
+        .fill(t.control_off)
+        .child(
+            col()
+                .grow(pct)
+                .h(6.0)
+                .radius(3.0)
+                .fill(tok::accent(0, false)),
+        )
+        .child(col().grow(100.0 - pct).h(6.0))
 }
 
 fn new_episode_form(s: &State, t: &Theme, k: &Kit) -> El {
@@ -312,6 +414,31 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
     let Some(v) = s.selected_video_item() else {
         return empty(t, "成片库是空的", "点刷新重新拉取 manifest.json");
     };
+    let playing = s.player.as_ref().is_some_and(|p| p.is_playing());
+    let preview = if let Some(player) = &s.player {
+        el().w(316.0).h(562.0).video(player, SurfaceFit::Fit)
+    } else {
+        col()
+            .w(316.0)
+            .h(562.0)
+            .center()
+            .gap(8.0)
+            .radius(12.0)
+            .fill(t.card)
+            .border(1.0, t.control_off)
+            .child(text("未开始播放").font(type_::BODY).color(t.text))
+            .child(
+                text("点「内嵌播放」在窗口里直接预览 9:16 成片")
+                    .font(type_::LABEL)
+                    .color(t.text_secondary)
+                    .wrap(),
+            )
+    };
+    let updated = v
+        .updated_at
+        .get(0..19)
+        .unwrap_or(v.updated_at.as_str())
+        .to_string();
     col()
         .grow(1.0)
         .h_full()
@@ -321,30 +448,18 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
         .fill(t.bg)
         .child(text(v.name.as_str()).font(type_::TITLE).color(t.text))
         .child(
-            text(
-                format!(
-                    "{} · {} · {}",
-                    v.date,
-                    fmt_size(v.bytes),
-                    v.updated_at.get(0..19).unwrap_or("")
-                )
-                .as_str(),
-            )
-            .font(type_::LABEL)
-            .color(t.text_secondary),
+            text(format!("{} · {} · 更新于 {}", v.date, fmt_size(v.bytes), updated).as_str())
+                .font(type_::LABEL)
+                .color(t.text_secondary),
         )
         .child(
             row()
                 .gap(8.0)
                 .center_y()
                 .child(
-                    Button::new(if s.player.as_ref().is_some_and(|p| p.is_playing()) {
-                        "暂停"
-                    } else {
-                        "内嵌播放"
-                    })
-                    .on_press(|s: &mut State| s.play_embedded())
-                    .build(k),
+                    Button::new(if playing { "暂停" } else { "内嵌播放" })
+                        .on_press(|s: &mut State| s.play_embedded())
+                        .build(k),
                 )
                 .child(
                     Button::new("打开成片库")
@@ -358,20 +473,85 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                 ),
         )
         .child(el().w_full().h(1.0).fill(t.control_off))
-        .child(if let Some(player) = &s.player {
-            el().w(420.0).h(746.0).video(player, SurfaceFit::Fit)
-        } else {
-            text("点「内嵌播放」在窗口里直接看；也可用「打开成片库」在浏览器打开。")
-                .font(type_::LABEL)
-                .color(t.text_secondary)
-                .wrap()
-        })
         .child(
-            text(v.href.as_str())
-                .font(type_::LABEL)
-                .color(t.text_secondary)
-                .wrap(),
+            row()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .gap(20.0)
+                .child(col().h_full().center().child(preview))
+                .child(
+                    col()
+                        .grow(1.0)
+                        .h_full()
+                        .min_h(0.0)
+                        .gap(12.0)
+                        .child(info_card(
+                            "当前成片",
+                            t,
+                            vec![
+                                ("名称".to_string(), v.name.clone()),
+                                ("日期".to_string(), v.date.clone()),
+                                ("大小".to_string(), fmt_size(v.bytes)),
+                                ("更新时间".to_string(), updated),
+                                (
+                                    "状态".to_string(),
+                                    if playing { "播放中" } else { "就绪" }.to_string(),
+                                ),
+                            ],
+                        ))
+                        .child(info_card(
+                            "源地址",
+                            t,
+                            vec![("路径".to_string(), v.href.clone())],
+                        ))
+                        .child(info_card(
+                            "验收要点",
+                            t,
+                            vec![
+                                ("标题".to_string(), "封面最多两行，实体写全名".to_string()),
+                                (
+                                    "口播".to_string(),
+                                    "第一句是钩子，说清「所以呢」".to_string(),
+                                ),
+                                ("画面".to_string(), "不带其他平台界面或 logo".to_string()),
+                            ],
+                        )),
+                ),
         )
+}
+
+fn info_card(title: &str, t: &Theme, pairs: Vec<(String, String)>) -> El {
+    let mut body = col()
+        .w_full()
+        .gap(8.0)
+        .padding(14.0)
+        .radius(10.0)
+        .fill(t.card)
+        .border(1.0, t.control_off)
+        .child(text(title).font(type_::LABEL).color(t.text_secondary));
+    for (label, value) in pairs {
+        body = body.child(
+            row()
+                .w_full()
+                .gap(10.0)
+                .child(
+                    text(label.as_str())
+                        .font(type_::LABEL)
+                        .color(t.text_secondary)
+                        .w(64.0),
+                )
+                .child(
+                    text(value.as_str())
+                        .font(type_::LABEL)
+                        .color(t.text)
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .wrap(),
+                ),
+        );
+    }
+    body
 }
 
 fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
@@ -379,9 +559,10 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
         return empty(
             t,
             "还没有文档",
-            "上传文档请看成片库首页，或稍后接入桌面端上传",
+            "粘贴文章链接或上传文档，导入后会显示在这里",
         );
     };
+    let importing = s.task == Some(crate::state::Task::Ingest);
     col()
         .grow(1.0)
         .h_full()
@@ -403,14 +584,30 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .truncate(),
                 )
                 .child(
+                    Button::new("新窗口打开")
+                        .on_press(|s: &mut State| s.open_selected_doc_raw())
+                        .build(k),
+                )
+                .child(
+                    Button::new("刷新")
+                        .on_press(|s: &mut State| s.reload())
+                        .build(k),
+                ),
+        )
+        .child(
+            row()
+                .w_full()
+                .gap(8.0)
+                .center_y()
+                .child(
                     TextInput::new(&s.import_url)
-                        .width(Some(320.0))
-                        .placeholder("粘贴文章链接，按回车或点导入")
+                        .width(Some(560.0))
+                        .placeholder("粘贴公众号 / 网页文章链接，按回车或点导入")
                         .on_edit(|s: &mut State| &mut s.import_url)
                         .build(k),
                 )
                 .child(
-                    Button::new(if s.task == Some(crate::state::Task::Ingest) {
+                    Button::new(if importing {
                         "导入中…"
                     } else {
                         "导入链接"
@@ -422,16 +619,6 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                     Button::new("上传文档")
                         .on_press(|s: &mut State| s.upload_docs_dialog())
                         .build(k),
-                )
-                .child(
-                    Button::new("新窗口打开")
-                        .on_press(|s: &mut State| s.open_selected_doc_raw())
-                        .build(k),
-                )
-                .child(
-                    Button::new("刷新")
-                        .on_press(|s: &mut State| s.reload())
-                        .build(k),
                 ),
         )
         .child(el().w_full().h(1.0).fill(t.control_off))
@@ -440,6 +627,7 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                 Markdown::new(s.doc_text.as_str())
                     .selectable(true)
                     .wrap_anywhere(true)
+                    .missing_image(MissingImage::AltText)
                     .build(k)
                     .scroll(ScrollSpec::default())
                     .grow(1.0)
