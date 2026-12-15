@@ -4,12 +4,20 @@
 mod pages;
 mod state;
 
-use rune::{App, AppSpec, Cx, El};
+use rune::{App, AppSpec, Cx, El, Tx};
 
 use state::State;
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
     pages::view(s, cx)
+}
+
+fn setup(s: &mut State, waker: state::Waker) {
+    s.waker = Some(waker);
+}
+
+fn poll(s: &mut State, _t: f64, _tx: &mut Tx) -> bool {
+    s.poll_render()
 }
 
 fn main() {
@@ -56,6 +64,10 @@ fn main() {
         return;
     }
 
-    let spec = AppSpec::new("Rune Studio", (1280.0, 800.0), State::new, view);
+    let spec = AppSpec::<State> {
+        setup: Some(setup),
+        poll: Some(poll),
+        ..AppSpec::new("Rune Studio", (1280.0, 800.0), State::new, view)
+    };
     App::new(spec).run();
 }

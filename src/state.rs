@@ -1,7 +1,10 @@
 //! 数据层：读取本地 data/*.json 期数，以及 MinIO 上的成片清单与文档列表。
 
 use std::fs;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 pub const BASE: &str = "http://192.168.90.46:9000/vid/";
@@ -64,10 +67,18 @@ pub enum Page {
     Docs,
 }
 
+pub type Waker = Arc<dyn Fn() + Send + Sync>;
+
 pub struct State {
     pub root: PathBuf,
     pub page: Page,
     pub status: String,
+    // 渲染
+    pub rendering: bool,
+    pub render_log: Arc<Mutex<String>>,
+    pub render_exit: Arc<Mutex<Option<i32>>>,
+    pub log_shown: String,
+    pub waker: Option<Waker>,
     // 期数
     pub episodes: Vec<Episode>,
     pub selected: Option<usize>,
@@ -89,6 +100,11 @@ impl State {
             root,
             page: Page::Episodes,
             status: String::new(),
+            rendering: false,
+            render_log: Arc::new(Mutex::new(String::new())),
+            render_exit: Arc::new(Mutex::new(None)),
+            log_shown: String::new(),
+            waker: None,
             episodes: Vec::new(),
             selected: None,
             videos: Vec::new(),
@@ -186,6 +202,194 @@ impl State {
         self.selected_doc.and_then(|i| self.docs.get(i))
     }
 
+    /// 启动一次渲染：调用与命令行一致的 `pnpm pipe`，日志流到界面。
+    pub fn start_render(&mut self) {
+        if self.rendering {
+            return;
+        }
+        let Some(ep) = self.selected_episode().cloned() else {
+            self.status = "先选一期".to_string();
+            return;
+        };
+        let script_rel = ep
+            .script
+            .strip_prefix(&self.root)
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_else(|_| ep.script.to_string_lossy().to_string());
+        let date = ep.date.clone();
+        let slug = ep.slug.clone();
+
+        if let Ok(mut log) = self.render_log.lock() {
+            log.clear();
+        }
+        if let Ok(mut ex) = self.render_exit.lock() {
+            *ex = None;
+        }
+        self.log_shown.clear();
+        self.rendering = true;
+        self.status = format!("渲染中：{}", ep.label());
+
+        let root = self.root.clone();
+        let log = Arc::clone(&self.render_log);
+        let exit = Arc::clone(&self.render_exit);
+        let waker = self.waker.clone();
+
+        std::thread::spawn(move || {
+            let mut cmd = Command::new("cmd");
+            cmd.current_dir(&root)
+                .arg("/C")
+                .arg("pnpm")
+                .arg("pipe")
+                .arg("news")
+                .arg(format!("--date={}", date))
+                .arg(format!("--script={}", script_rel))
+                .arg("--voice")
+                .arg("--tts=http")
+                .arg("--sfx=audio/sfx/whoosh-1489.mp3")
+                .arg("--gap=700")
+                .arg("--render")
+                .arg("--variant=portrait")
+                .arg("--upload");
+            if !slug.is_empty() {
+                cmd.arg(format!("--slug={}", slug));
+            }
+            match cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+                Ok(mut child) => {
+                    let mut readers = Vec::new();
+                    if let Some(out) = child.stdout.take() {
+                        readers.push(std::thread::spawn({
+                            let log = Arc::clone(&log);
+                            let waker = waker.clone();
+                            move || read_stream(out, log, waker)
+                        }));
+                    }
+                    if let Some(err) = child.stderr.take() {
+                        readers.push(std::thread::spawn({
+                            let log = Arc::clone(&log);
+                            let waker = waker.clone();
+                            move || read_stream(err, log, waker)
+                        }));
+                    }
+                    let code = child.wait().map(|s| s.code().unwrap_or(-1)).unwrap_or(-1);
+                    for r in readers {
+                        let _ = r.join();
+                    }
+                    if let Ok(mut ex) = exit.lock() {
+                        *ex = Some(code);
+                    }
+                }
+                Err(e) => {
+                    if let Ok(mut log) = log.lock() {
+                        log.push_str(&format!("启动失败：{}\n", e));
+                    }
+                    if let Ok(mut ex) = exit.lock() {
+                        *ex = Some(-1);
+                    }
+                }
+            }
+            if let Some(w) = waker {
+                w();
+            }
+        });
+    }
+
+    /// 每帧被 poll 调用：同步日志、检查渲染是否结束。
+    pub fn poll_render(&mut self) -> bool {
+        if !self.rendering {
+            return false;
+        }
+        let mut changed = false;
+        let snapshot = self
+            .render_log
+            .lock()
+            .map(|l| l.clone())
+            .unwrap_or_default();
+        if snapshot != self.log_shown {
+            self.log_shown = snapshot;
+            changed = true;
+        }
+        let code = self.render_exit.lock().ok().and_then(|c| *c);
+        if let Some(code) = code {
+            self.rendering = false;
+            self.reload();
+            // reload 会覆盖 status，完成提示要放在后面
+            self.status = if code == 0 {
+                "渲染完成，已上传".to_string()
+            } else {
+                format!("渲染失败，退出码 {}", code)
+            };
+            changed = true;
+        }
+        changed
+    }
+
+    /// 用系统文件选择框上传文档到 docs/<今天>/。
+    pub fn upload_docs_dialog(&mut self) {
+        let ps = r#"Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.OpenFileDialog; $d.Multiselect=$true; if($d.ShowDialog() -eq 'OK'){ $d.FileNames -join "|" }"#;
+        let out = Command::new("powershell")
+            .args(["-NoProfile", "-STA", "-Command", ps])
+            .output();
+        let Ok(out) = out else {
+            self.status = "打开文件选择框失败".to_string();
+            return;
+        };
+        let text = String::from_utf8_lossy(&out.stdout);
+        let paths: Vec<String> = text
+            .trim()
+            .split('|')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if paths.is_empty() {
+            return;
+        }
+        let date = today_in_shanghai();
+        let client = match reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(120))
+            .build()
+        {
+            Ok(c) => c,
+            Err(e) => {
+                self.status = format!("上传失败：{}", e);
+                return;
+            }
+        };
+        let mut ok = 0usize;
+        for path in &paths {
+            let p = Path::new(path);
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("file");
+            let bytes = match fs::read(p) {
+                Ok(b) => b,
+                Err(_) => continue,
+            };
+            let key = format!("docs/{}/{}", date, name);
+            let url = BASE.to_string() + &encode_path(&key);
+            let ctype = match p
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.to_ascii_lowercase())
+            {
+                Some(e) if e == "png" => "image/png",
+                Some(e) if e == "jpg" || e == "jpeg" => "image/jpeg",
+                Some(e) if e == "gif" => "image/gif",
+                Some(e) if e == "md" => "text/markdown; charset=utf-8",
+                Some(e) if e == "pdf" => "application/pdf",
+                _ => "application/octet-stream",
+            };
+            match client
+                .put(&url)
+                .header("content-type", ctype)
+                .body(bytes)
+                .send()
+            {
+                Ok(r) if r.status().is_success() => ok += 1,
+                _ => {}
+            }
+        }
+        self.status = format!("已上传 {}/{} 个文件到 docs/{}", ok, paths.len(), date);
+        self.reload();
+    }
+
     pub fn open_video(&mut self) {
         if let Some(v) = self.selected_episode().and_then(|e| e.video.clone()) {
             self.open(&v);
@@ -235,6 +439,52 @@ impl State {
         }
         self.status = format!("打开 {}", url);
     }
+}
+
+fn read_stream<R: std::io::Read>(reader: R, log: Arc<Mutex<String>>, waker: Option<Waker>) {
+    let br = BufReader::new(reader);
+    for line in br.lines().map_while(Result::ok) {
+        // Remotion 每帧打一行进度，不要把日志刷爆
+        if line.contains("渲染 portrait") && line.contains('%') {
+            continue;
+        }
+        if let Ok(mut l) = log.lock() {
+            l.push_str(&line);
+            l.push('\n');
+            if l.len() > 12_000 {
+                let mut cut = l.len() - 8_000;
+                while cut < l.len() && !l.is_char_boundary(cut) {
+                    cut += 1;
+                }
+                let tail = l[cut..].to_string();
+                *l = tail;
+            }
+        }
+        if let Some(w) = &waker {
+            w();
+        }
+    }
+}
+
+pub fn today_in_shanghai() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+        + 8 * 3600;
+    let days = now / 86400;
+    // civil_from_days
+    let z = days as i64 + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{:04}-{:02}-{:02}", y, m, d)
 }
 
 fn http_get(url: &str) -> Result<String, String> {

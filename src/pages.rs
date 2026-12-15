@@ -188,6 +188,15 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .build(k),
                 )
                 .child(
+                    Button::new(if s.rendering {
+                        "渲染中…"
+                    } else {
+                        "渲染并上传"
+                    })
+                    .on_press(|s: &mut State| s.start_render())
+                    .build(k),
+                )
+                .child(
                     Button::new("成片库")
                         .on_press(|s: &mut State| s.open_library())
                         .build(k),
@@ -205,6 +214,33 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
                 .gap(6.0)
                 .child(text("条目").font(type_::LABEL).color(t.text_secondary))
                 .child(items.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0)),
+        )
+        .child(
+            col()
+                .w_full()
+                .gap(4.0)
+                .child(text("渲染日志").font(type_::LABEL).color(t.text_secondary))
+                .child(
+                    col()
+                        .w_full()
+                        .h(150.0)
+                        .padding(10.0)
+                        .radius(8.0)
+                        .fill(t.card)
+                        .child(
+                            text(if s.log_shown.is_empty() {
+                                "还没有日志"
+                            } else {
+                                s.log_shown.as_str()
+                            })
+                            .font(type_::LABEL)
+                            .color(t.text_secondary)
+                            .wrap()
+                            .scroll(ScrollSpec::default())
+                            .grow(1.0)
+                            .min_h(0.0),
+                        ),
+                ),
         )
 }
 
@@ -295,6 +331,11 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .grow(1.0)
                         .min_w(0.0)
                         .truncate(),
+                )
+                .child(
+                    Button::new("上传文档")
+                        .on_press(|s: &mut State| s.upload_docs_dialog())
+                        .build(k),
                 )
                 .child(
                     Button::new("新窗口打开")
