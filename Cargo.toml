@@ -11,6 +11,7 @@ publish = false
 [dependencies]
 dirs = "5"
 serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking"] }
 rune = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d834013d78a833730dde8" }
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d834013d78a833730dde8", features = ["markdown"] }
 

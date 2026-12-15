@@ -13,7 +13,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
 }
 
 fn main() {
-    // 脚本化输出：CI 与本地都能验证「读到了哪些期」。
+    // 脚本化输出：CI 与本地都能验证「读到了哪些期 / 成片 / 文档」。
     if std::env::args().any(|a| a == "--list") {
         let state = State::new();
         for ep in &state.episodes {
@@ -24,6 +24,34 @@ fn main() {
                 ep.items.len(),
                 ep.title
             );
+        }
+        return;
+    }
+    if std::env::args().any(|a| a == "--videos") {
+        match state::fetch_videos() {
+            Ok(v) => {
+                for it in &v {
+                    println!("{} | {} | {}", it.date, it.name, it.href);
+                }
+            }
+            Err(e) => {
+                eprintln!("成片库加载失败: {}", e);
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+    if std::env::args().any(|a| a == "--docs") {
+        match state::fetch_docs() {
+            Ok(v) => {
+                for it in &v {
+                    println!("{} | {} | {}", it.updated_at, it.name, it.key);
+                }
+            }
+            Err(e) => {
+                eprintln!("文档加载失败: {}", e);
+                std::process::exit(1);
+            }
         }
         return;
     }
