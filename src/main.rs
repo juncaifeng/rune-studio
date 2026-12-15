@@ -13,6 +13,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
 }
 
 fn setup(s: &mut State, waker: state::Waker) {
+    s.image_cache = Some(std::sync::Arc::new(rune::ImageCache::new(waker.clone())));
     s.waker = Some(waker);
 }
 

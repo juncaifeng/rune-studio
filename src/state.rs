@@ -1,9 +1,11 @@
 //! 数据层：读取本地 data/*.json 期数，以及 MinIO 上的成片清单与文档列表。
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -75,6 +77,13 @@ pub enum Task {
     Ingest,
 }
 
+pub struct DocImages {
+    pub map: HashMap<String, rune::Image>,
+    pub total: usize,
+    pub loaded: usize,
+    pub failed: usize,
+}
+
 pub struct State {
     pub root: PathBuf,
     pub page: Page,
@@ -89,6 +98,7 @@ pub struct State {
     pub progress: u32,
     pub render_progress: Arc<Mutex<u32>>,
     pub query: rune::TextEdit,
+    pub image_cache: Option<Arc<rune::ImageCache>>,
     // 内嵌播放
     pub player: Option<rune::Player>,
     // 新建期
@@ -108,6 +118,9 @@ pub struct State {
     pub docs: Vec<DocItem>,
     pub selected_doc: Option<usize>,
     pub doc_text: String,
+    pub doc_images: Arc<Mutex<DocImages>>,
+    doc_img_shown: (usize, usize, usize, usize, usize),
+    doc_gen: Arc<AtomicU64>,
 }
 
 impl State {
@@ -128,6 +141,7 @@ impl State {
             progress: 0,
             render_progress: Arc::new(Mutex::new(0)),
             query: rune::TextEdit::new(""),
+            image_cache: None,
             player: None,
             new_open: false,
             new_date: rune::TextEdit::new(""),
@@ -141,6 +155,14 @@ impl State {
             docs: Vec::new(),
             selected_doc: None,
             doc_text: String::new(),
+            doc_images: Arc::new(Mutex::new(DocImages {
+                map: HashMap::new(),
+                total: 0,
+                loaded: 0,
+                failed: 0,
+            })),
+            doc_img_shown: (0, 0, 0, 0, 0),
+            doc_gen: Arc::new(AtomicU64::new(0)),
         };
         state.reload();
         state
@@ -215,9 +237,75 @@ impl State {
             return;
         };
         match http_get(&(BASE.to_string() + &encode_path(&doc.key))) {
-            Ok(text) => self.doc_text = text,
-            Err(e) => self.doc_text = format!("加载失败：{}", e),
+            Ok(text) => {
+                self.doc_text = text.clone();
+                self.start_doc_images(&doc.key, &text);
+            }
+            Err(e) => {
+                self.doc_text = format!("加载失败：{}", e);
+                if let Ok(mut st) = self.doc_images.lock() {
+                    st.map.clear();
+                    st.total = 0;
+                    st.loaded = 0;
+                    st.failed = 0;
+                }
+            }
         }
+    }
+
+    /// 文档正文里的图片：后台逐张下载，下载完交给 Rune ImageCache 解码并唤醒重绘。
+    fn start_doc_images(&mut self, doc_key: &str, text: &str) {
+        let targets = resolve_image_targets(text, doc_key);
+        let gen = self.doc_gen.fetch_add(1, Ordering::SeqCst) + 1;
+        self.doc_img_shown = (usize::MAX, 0, 0, 0, 0);
+        if let Ok(mut st) = self.doc_images.lock() {
+            st.map.clear();
+            st.total = targets.len();
+            st.loaded = 0;
+            st.failed = 0;
+        }
+        if targets.is_empty() {
+            return;
+        }
+        let Some(cache) = self.image_cache.clone() else {
+            if let Ok(mut st) = self.doc_images.lock() {
+                st.failed = targets.len();
+            }
+            return;
+        };
+        let store = Arc::clone(&self.doc_images);
+        let gens = Arc::clone(&self.doc_gen);
+        let waker = self.waker.clone();
+        std::thread::spawn(move || {
+            for (key, url) in targets {
+                if gens.load(Ordering::SeqCst) != gen {
+                    break;
+                }
+                match http_get_bytes(&url) {
+                    Ok(bytes) if !bytes.is_empty() => {
+                        let img = cache.load(bytes);
+                        if gens.load(Ordering::SeqCst) != gen {
+                            break;
+                        }
+                        if let Ok(mut st) = store.lock() {
+                            st.map.insert(key, img);
+                            st.loaded += 1;
+                        }
+                    }
+                    _ => {
+                        if gens.load(Ordering::SeqCst) != gen {
+                            break;
+                        }
+                        if let Ok(mut st) = store.lock() {
+                            st.failed += 1;
+                        }
+                    }
+                }
+                if let Some(w) = &waker {
+                    w();
+                }
+            }
+        });
     }
 
     pub fn selected_episode(&self) -> Option<&Episode> {
@@ -432,10 +520,33 @@ impl State {
 
     /// 每帧被 poll 调用：同步日志、检查后台任务是否结束。
     pub fn poll_render(&mut self) -> bool {
-        if self.rendering == false && self.task.is_none() {
-            return false;
-        }
         let mut changed = false;
+        // 文档图片的后台下载 / 解码进度变化也要触发重绘
+        let img_snap = self
+            .doc_images
+            .lock()
+            .map(|st| {
+                let mut ready = 0usize;
+                let mut errs = 0usize;
+                for img in st.map.values() {
+                    if img.is_ready() {
+                        if img.error().is_some() {
+                            errs += 1;
+                        } else {
+                            ready += 1;
+                        }
+                    }
+                }
+                (st.total, st.loaded, st.failed, ready, errs)
+            })
+            .unwrap_or((0, 0, 0, 0, 0));
+        if img_snap != self.doc_img_shown {
+            self.doc_img_shown = img_snap;
+            changed = true;
+        }
+        if !self.rendering && self.task.is_none() {
+            return changed;
+        }
         let snapshot = self
             .render_log
             .lock()
@@ -539,8 +650,8 @@ impl State {
                 _ => {}
             }
         }
-        self.status = format!("已上传 {}/{} 个文件到 docs/{}", ok, paths.len(), date);
         self.reload();
+        self.status = format!("已上传 {}/{} 个文件到 docs/{}", ok, paths.len(), date);
     }
 
     pub fn open_video(&mut self) {
@@ -777,6 +888,64 @@ fn read_stream<R: std::io::Read>(
             }
         }
     }
+}
+
+fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
+    let client = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let res = client.get(url).send().map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("HTTP {}", res.status()));
+    }
+    res.bytes().map(|b| b.to_vec()).map_err(|e| e.to_string())
+}
+
+/// 从 Markdown 里找出 ![...](src) 图片：返回 (Markdown 里的原始 src, 实际下载 URL)。
+/// 绝对 http(s) 地址原样使用；相对路径按文档所在目录拼到 MinIO BASE 上。
+pub fn resolve_image_targets(md: &str, doc_key: &str) -> Vec<(String, String)> {
+    let dir = doc_key.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut rest = md;
+    while let Some(i) = rest.find("![") {
+        let after_alt = &rest[i + 2..];
+        let Some(close) = after_alt.find(']') else {
+            break;
+        };
+        let after = &after_alt[close + 1..];
+        let Some(inner) = after.strip_prefix('(') else {
+            rest = after;
+            continue;
+        };
+        let Some(end) = inner.find(')') else {
+            break;
+        };
+        let raw = inner[..end].trim();
+        let src = if let Some(angle) = raw.strip_prefix('<') {
+            angle.split('>').next().unwrap_or("").trim()
+        } else {
+            raw.split_whitespace().next().unwrap_or("").trim()
+        };
+        if !src.is_empty() {
+            let resolved = if src.starts_with("http://") || src.starts_with("https://") {
+                src.to_string()
+            } else {
+                let rel = src.trim_start_matches("./").trim_start_matches('/');
+                let path = if dir.is_empty() {
+                    rel.to_string()
+                } else {
+                    format!("{}/{}", dir, rel)
+                };
+                format!("{}{}", BASE, encode_path(&path))
+            };
+            if !out.iter().any(|(k, _)| k == src) {
+                out.push((src.to_string(), resolved));
+            }
+        }
+        rest = &inner[end + 1..];
+    }
+    out
 }
 
 pub fn today_in_shanghai() -> String {
@@ -1029,7 +1198,7 @@ mod tests {
 
 #[cfg(test)]
 mod progress_tests {
-    use super::{read_stream, sanitize_urls};
+    use super::{read_stream, resolve_image_targets, sanitize_urls};
     use std::sync::{Arc, Mutex};
 
     #[test]
@@ -1079,5 +1248,25 @@ mod progress_tests {
         );
         let plain = "首页 33 条 → http://192.168.90.46:9000/vid/index.html";
         assert_eq!(sanitize_urls(plain), plain);
+    }
+
+    #[test]
+    fn image_targets_resolve_absolute_and_relative() {
+        let md = "![图1](http://192.168.90.46:9000/vid/docs/2026-12-15/news/a.png)\n![图2](./img/b.gif) ![图3](<img/c one.png> \"t\")";
+        let got = resolve_image_targets(md, "docs/2026-12-15/news/a.md");
+        assert_eq!(got.len(), 3);
+        assert_eq!(
+            got[0].1,
+            "http://192.168.90.46:9000/vid/docs/2026-12-15/news/a.png"
+        );
+        assert_eq!(got[1].0, "./img/b.gif");
+        assert_eq!(
+            got[1].1,
+            "http://192.168.90.46:9000/vid/docs/2026-12-15/news/img/b.gif"
+        );
+        assert_eq!(
+            got[2].1,
+            "http://192.168.90.46:9000/vid/docs/2026-12-15/news/img/c%20one.png"
+        );
     }
 }

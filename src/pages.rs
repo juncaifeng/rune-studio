@@ -3,6 +3,7 @@
 use rune::tok::{self, type_, Theme};
 use rune::{col, el, row, text, Cx, El, ScrollSpec, SurfaceFit};
 use rune_kit::{root, Button, Kit, Markdown, MissingImage, TextInput};
+use std::sync::Arc;
 
 use crate::state::{Page, State};
 
@@ -563,6 +564,31 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
         );
     };
     let importing = s.task == Some(crate::state::Task::Ingest);
+    let (img_total, img_loaded, img_failed) = s
+        .doc_images
+        .lock()
+        .map(|st| {
+            let decode_errs = st
+                .map
+                .values()
+                .filter(|img| img.is_ready() && img.error().is_some())
+                .count();
+            (st.total, st.loaded, st.failed + decode_errs)
+        })
+        .unwrap_or((0, 0, 0));
+    let img_info = if img_total == 0 {
+        None
+    } else if img_failed > 0 {
+        Some(format!(
+            "文档图片 {}/{} · {} 张加载失败，以替代文字显示",
+            img_loaded, img_total, img_failed
+        ))
+    } else if img_loaded < img_total {
+        Some(format!("文档图片 {}/{} · 加载中…", img_loaded, img_total))
+    } else {
+        Some(format!("文档图片 {}/{} 已加载", img_loaded, img_total))
+    };
+    let doc_images = Arc::clone(&s.doc_images);
     col()
         .grow(1.0)
         .h_full()
@@ -622,12 +648,25 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                 ),
         )
         .child(el().w_full().h(1.0).fill(t.control_off))
+        .child(if let Some(info) = img_info.as_deref() {
+            row()
+                .w_full()
+                .child(text(info).font(type_::LABEL).color(t.text_secondary))
+        } else {
+            el().h(0.0)
+        })
         .child(
             col().w_full().grow(1.0).min_h(0.0).child(
                 Markdown::new(s.doc_text.as_str())
                     .selectable(true)
                     .wrap_anywhere(true)
                     .missing_image(MissingImage::AltText)
+                    .images(move |src| {
+                        doc_images
+                            .lock()
+                            .ok()
+                            .and_then(|st| st.map.get(src).cloned())
+                    })
                     .build(k)
                     .scroll(ScrollSpec::default())
                     .grow(1.0)
