@@ -1,5 +1,14 @@
 # 变更日志
 
+## v0.7.0
+
+- 上传文档改为 Rune 原生异步文件对话框（tx.open_files），选文件期间窗口持续绘制并响应事件；上传在后台线程执行，完成后自动刷新文档列表并保留结果提示
+- 启用 rune 的 native-file-dialog 特性，文件选择框带「文档 / 所有文件」过滤与标题
+- 成片库真实接入发布状态：本地持久化注册表 %APPDATA%\rune-studio\published.json（可用 RUNE_STUDIO_PUBLISHED 覆盖）
+- 侧栏成片列表显示「日期 · 大小 · 已发布 / 未发布」，已发布为绿色；成片详情新增「标记为已发布 / 取消发布标记」与「发布」状态行
+- 单元测试增至 9 个（新增发布注册表解析测试）
+- CUA 真机验证：v7-upload-dialog-open.png（原生对话框打开时点击耗时 1.7s、AX 查询 2.1s 正常返回）、v7-upload-done.png（异步上传完成并刷新）、v7-video-published.png（deepseek/portrait 标记为已发布，其他成片显示未发布；重启后状态保持）
+
 ## v0.6.0
 
 - 文档页 Markdown 图片预览：解析正文里的图片地址（http(s) 与相对路径），后台下载后交给 Rune ImageCache 解码渲染；切换文档 / 重新导入会清空并取消旧任务

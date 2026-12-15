@@ -16,14 +16,14 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .w_full()
         .h_full()
         .fill(t.bg)
-        .child(sidebar(s, &t, &k))
+        .child(sidebar(s, &t, &k, dark))
         .child(el().w(1.0).h_full().fill(t.control_off))
         .child(col().grow(1.0).h_full().min_h(0.0).child(detail(s, &t, &k)));
 
     root(body, Vec::new())
 }
 
-fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
+fn sidebar(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
     let mut nav = row().w_full().gap(4.0).padding(3.0).radius(8.0).fill(t.bg);
     for (label, page) in [
         ("期数", Page::Episodes),
@@ -65,8 +65,14 @@ fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
                 shown += 1;
                 let active = s.selected == Some(i);
                 list = list.child(
-                    list_row(ep.label().as_str(), ep.status(), active, t)
-                        .on_press(move |s: &mut State| s.select(i)),
+                    list_row(
+                        ep.label().as_str(),
+                        ep.status(),
+                        active,
+                        t,
+                        t.text_secondary,
+                    )
+                    .on_press(move |s: &mut State| s.select(i)),
                 );
             }
         }
@@ -77,9 +83,20 @@ fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
                 }
                 shown += 1;
                 let active = s.selected_video == Some(i);
-                let sub = format!("{} · {}", v.date, fmt_size(v.bytes));
+                let published = s.published.contains(&v.href);
+                let sub = format!(
+                    "{} · {} · {}",
+                    v.date,
+                    fmt_size(v.bytes),
+                    if published { "已发布" } else { "未发布" }
+                );
+                let sub_color = if published {
+                    published_color(dark)
+                } else {
+                    t.text_secondary
+                };
                 list = list.child(
-                    list_row(v.name.as_str(), sub.as_str(), active, t)
+                    list_row(v.name.as_str(), sub.as_str(), active, t, sub_color)
                         .on_press(move |s: &mut State| s.select_video(i)),
                 );
             }
@@ -97,7 +114,7 @@ fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
                     fmt_size(d.size)
                 );
                 list = list.child(
-                    list_row(d.name.as_str(), sub.as_str(), active, t)
+                    list_row(d.name.as_str(), sub.as_str(), active, t, t.text_secondary)
                         .on_press(move |s: &mut State| s.select_doc(i)),
                 );
             }
@@ -149,7 +166,7 @@ fn sidebar(s: &State, t: &Theme, k: &Kit) -> El {
         )
 }
 
-fn list_row(title: &str, sub: &str, active: bool, t: &Theme) -> El {
+fn list_row(title: &str, sub: &str, active: bool, t: &Theme, sub_color: rune::Color) -> El {
     row()
         .w_full()
         .min_h(46.0)
@@ -165,12 +182,7 @@ fn list_row(title: &str, sub: &str, active: bool, t: &Theme) -> El {
                 .min_w(0.0)
                 .gap(2.0)
                 .child(text(title).font(type_::BODY).color(t.text).truncate())
-                .child(
-                    text(sub)
-                        .font(type_::LABEL)
-                        .color(t.text_secondary)
-                        .truncate(),
-                ),
+                .child(text(sub).font(type_::LABEL).color(sub_color).truncate()),
         )
 }
 
@@ -416,6 +428,7 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
         return empty(t, "成片库是空的", "点刷新重新拉取 manifest.json");
     };
     let playing = s.player.as_ref().is_some_and(|p| p.is_playing());
+    let published = s.selected_video_published();
     let preview = if let Some(player) = &s.player {
         el().w(316.0).h(562.0).video(player, SurfaceFit::Fit)
     } else {
@@ -468,6 +481,15 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .build(k),
                 )
                 .child(
+                    Button::new(if published {
+                        "取消发布标记"
+                    } else {
+                        "标记为已发布"
+                    })
+                    .on_press(|s: &mut State| s.toggle_selected_video_published())
+                    .build(k),
+                )
+                .child(
                     Button::new("刷新")
                         .on_press(|s: &mut State| s.reload())
                         .build(k),
@@ -496,8 +518,12 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                                 ("大小".to_string(), fmt_size(v.bytes)),
                                 ("更新时间".to_string(), updated),
                                 (
-                                    "状态".to_string(),
+                                    "播放".to_string(),
                                     if playing { "播放中" } else { "就绪" }.to_string(),
+                                ),
+                                (
+                                    "发布".to_string(),
+                                    if published { "已发布" } else { "未发布" }.to_string(),
                                 ),
                             ],
                         ))
@@ -642,9 +668,14 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                     .build(k),
                 )
                 .child(
-                    Button::new("上传文档")
-                        .on_press(|s: &mut State| s.upload_docs_dialog())
-                        .build(k),
+                    Button::new(if s.uploading {
+                        "上传中…"
+                    } else {
+                        "上传文档"
+                    })
+                    .disabled(s.uploading)
+                    .on_press_tx(|s: &mut State, tx: &mut rune::Tx| s.upload_docs_dialog(tx))
+                    .build(k),
                 ),
         )
         .child(el().w_full().h(1.0).fill(t.control_off))
@@ -708,6 +739,10 @@ fn empty(t: &Theme, title: &str, hint: &str) -> El {
         .fill(t.bg)
         .child(text(title).font(type_::BODY).color(t.text))
         .child(text(hint).font(type_::LABEL).color(t.text_secondary))
+}
+
+fn published_color(dark: bool) -> rune::Color {
+    rune::color::hex(if dark { "#4CC38A" } else { "#1A8F55" }).unwrap_or_default()
 }
 
 fn fmt_size(n: u64) -> String {

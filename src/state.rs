@@ -1,6 +1,6 @@
 //! 数据层：读取本地 data/*.json 期数，以及 MinIO 上的成片清单与文档列表。
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -99,6 +99,9 @@ pub struct State {
     pub render_progress: Arc<Mutex<u32>>,
     pub query: rune::TextEdit,
     pub image_cache: Option<Arc<rune::ImageCache>>,
+    pub uploading: bool,
+    pub upload_result: Arc<Mutex<Option<(bool, String)>>>,
+    pub published: HashSet<String>,
     // 内嵌播放
     pub player: Option<rune::Player>,
     // 新建期
@@ -142,6 +145,9 @@ impl State {
             render_progress: Arc::new(Mutex::new(0)),
             query: rune::TextEdit::new(""),
             image_cache: None,
+            uploading: false,
+            upload_result: Arc::new(Mutex::new(None)),
+            published: load_published(),
             player: None,
             new_open: false,
             new_date: rune::TextEdit::new(""),
@@ -177,7 +183,7 @@ impl State {
         match self.page {
             Page::Episodes => {
                 self.episodes = scan(&self.root);
-                if self.selected.map_or(true, |i| i >= self.episodes.len()) {
+                if self.selected.is_none_or(|i| i >= self.episodes.len()) {
                     self.selected = if self.episodes.is_empty() {
                         None
                     } else {
@@ -189,7 +195,7 @@ impl State {
             Page::Videos => match fetch_videos() {
                 Ok(v) => {
                     self.videos = v;
-                    if self.selected_video.map_or(true, |i| i >= self.videos.len()) {
+                    if self.selected_video.is_none_or(|i| i >= self.videos.len()) {
                         self.selected_video = if self.videos.is_empty() {
                             None
                         } else {
@@ -203,7 +209,7 @@ impl State {
             Page::Docs => match fetch_docs() {
                 Ok(d) => {
                     self.docs = d;
-                    if self.selected_doc.map_or(true, |i| i >= self.docs.len()) {
+                    if self.selected_doc.is_none_or(|i| i >= self.docs.len()) {
                         self.selected_doc = if self.docs.is_empty() { None } else { Some(0) };
                     }
                     self.status = format!("文档 {} 个", self.docs.len());
@@ -349,7 +355,7 @@ impl State {
     pub fn toggle_new(&mut self) {
         self.new_open = !self.new_open;
         if self.new_open {
-            self.new_date = rune::TextEdit::new(&today_in_shanghai());
+            self.new_date = rune::TextEdit::new(today_in_shanghai());
             self.new_slug = rune::TextEdit::new("");
             self.new_title = rune::TextEdit::new("");
         }
@@ -521,6 +527,20 @@ impl State {
     /// 每帧被 poll 调用：同步日志、检查后台任务是否结束。
     pub fn poll_render(&mut self) -> bool {
         let mut changed = false;
+        // 后台上传完成：先刷新文档列表，再保留上传结果提示
+        let upload_done = self
+            .upload_result
+            .lock()
+            .ok()
+            .and_then(|mut slot| slot.take());
+        if let Some((reload, msg)) = upload_done {
+            self.uploading = false;
+            if reload {
+                self.reload();
+            }
+            self.status = msg;
+            changed = true;
+        }
         // 文档图片的后台下载 / 解码进度变化也要触发重绘
         let img_snap = self
             .doc_images
@@ -587,71 +607,137 @@ impl State {
         changed
     }
 
-    /// 用系统文件选择框上传文档到 docs/<今天>/。
-    pub fn upload_docs_dialog(&mut self) {
-        let ps = r#"Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.OpenFileDialog; $d.Multiselect=$true; if($d.ShowDialog() -eq 'OK'){ $d.FileNames -join "|" }"#;
-        let out = Command::new("powershell")
-            .args(["-NoProfile", "-STA", "-Command", ps])
-            .output();
-        let Ok(out) = out else {
-            self.status = "打开文件选择框失败".to_string();
-            return;
-        };
-        let text = String::from_utf8_lossy(&out.stdout);
-        let paths: Vec<String> = text
-            .trim()
-            .split('|')
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect();
-        if paths.is_empty() {
+    /// 弹出 Rune 原生文件选择框（异步，不阻塞事件循环），选完后后台上传。
+    pub fn upload_docs_dialog(&mut self, tx: &mut rune::Tx) {
+        if self.uploading {
             return;
         }
+        let options = rune::FileDialogOptions {
+            title: "选择要上传的文档".into(),
+            directory: dirs::document_dir().or_else(dirs::home_dir),
+            ..Default::default()
+        }
+        .filter("文档", &["md", "markdown", "txt", "pdf", "docx", "json"])
+        .filter("所有文件", &["*"]);
+        tx.open_files(options, |s: &mut State, result, _tx| match result {
+            Ok(Some(paths)) if !paths.is_empty() => s.start_upload_paths(paths),
+            Ok(_) => {}
+            Err(e) => s.status = format!("打开文件选择框失败：{}", e),
+        });
+    }
+
+    fn start_upload_paths(&mut self, paths: Vec<PathBuf>) {
         let date = today_in_shanghai();
-        let client = match reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(120))
-            .build()
-        {
-            Ok(c) => c,
-            Err(e) => {
-                self.status = format!("上传失败：{}", e);
-                return;
-            }
-        };
-        let mut ok = 0usize;
-        for path in &paths {
-            let p = Path::new(path);
-            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-            let bytes = match fs::read(p) {
-                Ok(b) => b,
-                Err(_) => continue,
-            };
-            let key = format!("docs/{}/{}", date, name);
-            let url = BASE.to_string() + &encode_path(&key);
-            let ctype = match p
-                .extension()
-                .and_then(|e| e.to_str())
-                .map(|e| e.to_ascii_lowercase())
-            {
-                Some(e) if e == "png" => "image/png",
-                Some(e) if e == "jpg" || e == "jpeg" => "image/jpeg",
-                Some(e) if e == "gif" => "image/gif",
-                Some(e) if e == "md" => "text/markdown; charset=utf-8",
-                Some(e) if e == "pdf" => "application/pdf",
-                _ => "application/octet-stream",
-            };
-            match client
-                .put(&url)
-                .header("content-type", ctype)
-                .body(bytes)
-                .send()
-            {
-                Ok(r) if r.status().is_success() => ok += 1,
-                _ => {}
-            }
+        let total = paths.len();
+        self.uploading = true;
+        self.status = format!("上传中 0/{}…", total);
+        if let Ok(mut slot) = self.upload_result.lock() {
+            *slot = None;
         }
-        self.reload();
-        self.status = format!("已上传 {}/{} 个文件到 docs/{}", ok, paths.len(), date);
+        let result = Arc::clone(&self.upload_result);
+        let waker = self.waker.clone();
+        std::thread::spawn(move || {
+            let client = match reqwest::blocking::Client::builder()
+                .timeout(Duration::from_secs(120))
+                .build()
+            {
+                Ok(c) => c,
+                Err(e) => {
+                    if let Ok(mut slot) = result.lock() {
+                        *slot = Some((false, format!("上传失败：{}", e)));
+                    }
+                    if let Some(w) = &waker {
+                        w();
+                    }
+                    return;
+                }
+            };
+            let (mut ok, mut first_err) = (0usize, String::new());
+            for path in &paths {
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
+                let bytes = match fs::read(path) {
+                    Ok(b) => b,
+                    Err(e) => {
+                        if first_err.is_empty() {
+                            first_err = format!("读取 {} 失败：{}", name, e);
+                        }
+                        continue;
+                    }
+                };
+                let key = format!("docs/{}/{}", date, name);
+                let url = BASE.to_string() + &encode_path(&key);
+                let ctype = match path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(|e| e.to_ascii_lowercase())
+                {
+                    Some(e) if e == "png" => "image/png",
+                    Some(e) if e == "jpg" || e == "jpeg" => "image/jpeg",
+                    Some(e) if e == "gif" => "image/gif",
+                    Some(e) if e == "md" => "text/markdown; charset=utf-8",
+                    Some(e) if e == "pdf" => "application/pdf",
+                    _ => "application/octet-stream",
+                };
+                match client
+                    .put(&url)
+                    .header("content-type", ctype)
+                    .body(bytes)
+                    .send()
+                {
+                    Ok(r) if r.status().is_success() => ok += 1,
+                    Ok(r) => {
+                        if first_err.is_empty() {
+                            first_err = format!("{}：HTTP {}", name, r.status());
+                        }
+                    }
+                    Err(e) => {
+                        if first_err.is_empty() {
+                            first_err = format!("{}：{}", name, e);
+                        }
+                    }
+                }
+            }
+            let msg = if ok == total {
+                format!("已上传 {}/{} 个文件到 docs/{}", ok, total, date)
+            } else if ok > 0 {
+                format!(
+                    "已上传 {}/{} 个文件到 docs/{}，{} 个失败",
+                    ok,
+                    total,
+                    date,
+                    total - ok
+                )
+            } else if first_err.is_empty() {
+                format!("上传失败：0/{} 个文件", total)
+            } else {
+                format!("上传失败：{}", first_err)
+            };
+            if let Ok(mut slot) = result.lock() {
+                *slot = Some((ok > 0, msg));
+            }
+            if let Some(w) = &waker {
+                w();
+            }
+        });
+    }
+
+    pub fn toggle_selected_video_published(&mut self) {
+        let Some(v) = self.selected_video_item().cloned() else {
+            return;
+        };
+        if self.published.remove(&v.href) {
+            self.status = format!("已标记为未发布：{}", v.name);
+        } else {
+            self.published.insert(v.href.clone());
+            self.status = format!("已标记为已发布：{}", v.name);
+        }
+        save_published(&self.published);
+    }
+
+    pub fn selected_video_published(&self) -> bool {
+        self.selected_video_item()
+            .map(|v| self.published.contains(&v.href))
+            .unwrap_or(false)
     }
 
     pub fn open_video(&mut self) {
@@ -887,6 +973,41 @@ fn read_stream<R: std::io::Read>(
                 w();
             }
         }
+    }
+}
+
+fn published_file() -> PathBuf {
+    if let Ok(p) = std::env::var("RUNE_STUDIO_PUBLISHED") {
+        if !p.trim().is_empty() {
+            return PathBuf::from(p);
+        }
+    }
+    dirs::data_dir()
+        .map(|d| d.join("rune-studio").join("published.json"))
+        .unwrap_or_else(|| PathBuf::from("published.json"))
+}
+
+pub fn parse_published(text: &str) -> HashSet<String> {
+    serde_json::from_str::<Vec<String>>(text)
+        .map(|v| v.into_iter().collect())
+        .unwrap_or_default()
+}
+
+fn load_published() -> HashSet<String> {
+    fs::read_to_string(published_file())
+        .map(|t| parse_published(&t))
+        .unwrap_or_default()
+}
+
+fn save_published(set: &HashSet<String>) {
+    let path = published_file();
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let mut list: Vec<String> = set.iter().cloned().collect();
+    list.sort();
+    if let Ok(text) = serde_json::to_string_pretty(&list) {
+        let _ = fs::write(path, text);
     }
 }
 
@@ -1198,7 +1319,7 @@ mod tests {
 
 #[cfg(test)]
 mod progress_tests {
-    use super::{read_stream, resolve_image_targets, sanitize_urls};
+    use super::{parse_published, read_stream, resolve_image_targets, sanitize_urls};
     use std::sync::{Arc, Mutex};
 
     #[test]
@@ -1268,5 +1389,13 @@ mod progress_tests {
             got[2].1,
             "http://192.168.90.46:9000/vid/docs/2026-12-15/news/img/c%20one.png"
         );
+    }
+
+    #[test]
+    fn published_registry_parses_and_ignores_bad_json() {
+        let set = parse_published(r#"["videos/a/portrait.mp4","videos/b/portrait.mp4"]"#);
+        assert_eq!(set.len(), 2);
+        assert!(set.contains("videos/a/portrait.mp4"));
+        assert!(parse_published("not json").is_empty());
     }
 }
