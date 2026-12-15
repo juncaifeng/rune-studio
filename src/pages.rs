@@ -1,8 +1,8 @@
 //! 三栏：侧栏导航 + 列表 + 详情。覆盖 期数 / 成片库 / 文档 三个页面。
 
 use rune::tok::{self, type_, Theme};
-use rune::{col, el, row, text, Cx, El, ScrollSpec};
-use rune_kit::{root, Button, Kit, Markdown};
+use rune::{col, el, row, text, Cx, El, ScrollSpec, SurfaceFit};
+use rune_kit::{root, Button, Kit, Markdown, TextInput};
 
 use crate::state::{Page, State};
 
@@ -197,6 +197,15 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
                     .build(k),
                 )
                 .child(
+                    Button::new(if s.new_open {
+                        "取消新建"
+                    } else {
+                        "新建期"
+                    })
+                    .on_press(|s: &mut State| s.toggle_new())
+                    .build(k),
+                )
+                .child(
                     Button::new("成片库")
                         .on_press(|s: &mut State| s.open_library())
                         .build(k),
@@ -208,6 +217,11 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
                 ),
         )
         .child(el().w_full().h(1.0).fill(t.control_off))
+        .child(if s.new_open {
+            new_episode_form(s, t, k)
+        } else {
+            el().h(0.0)
+        })
         .child(
             col()
                 .w_full()
@@ -244,6 +258,56 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
         )
 }
 
+fn new_episode_form(s: &State, t: &Theme, k: &Kit) -> El {
+    col()
+        .w_full()
+        .padding(12.0)
+        .gap(8.0)
+        .radius(8.0)
+        .fill(t.card)
+        .child(
+            text("新建一期")
+                .font(type_::BODY)
+                .color(t.text),
+        )
+        .child(
+            row()
+                .gap(8.0)
+                .center_y()
+                .child(
+                    TextInput::new(&s.new_date)
+                        .width(Some(120.0))
+                        .placeholder("YYYY-MM-DD")
+                        .on_edit(|s: &mut State| &mut s.new_date)
+                        .build(k),
+                )
+                .child(
+                    TextInput::new(&s.new_slug)
+                        .width(Some(140.0))
+                        .placeholder("slug（可空）")
+                        .on_edit(|s: &mut State| &mut s.new_slug)
+                        .build(k),
+                )
+                .child(
+                    TextInput::new(&s.new_title)
+                        .width(Some(360.0))
+                        .placeholder("标题")
+                        .on_edit(|s: &mut State| &mut s.new_title)
+                        .build(k),
+                )
+                .child(
+                    Button::new("创建")
+                        .on_press(|s: &mut State| s.create_episode())
+                        .build(k),
+                ),
+        )
+        .child(
+            text("创建后在 data/ 生成 ai-news-<日期>[-slug].json，含 1 条占位条目，可直接渲染或手动编辑。")
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        )
+}
+
 fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
     let Some(v) = s.selected_video_item() else {
         return empty(t, "成片库是空的", "点刷新重新拉取 manifest.json");
@@ -274,9 +338,13 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                 .gap(8.0)
                 .center_y()
                 .child(
-                    Button::new("播放")
-                        .on_press(|s: &mut State| s.play_selected_video())
-                        .build(k),
+                    Button::new(if s.player.as_ref().is_some_and(|p| p.is_playing()) {
+                        "暂停"
+                    } else {
+                        "内嵌播放"
+                    })
+                    .on_press(|s: &mut State| s.play_embedded())
+                    .build(k),
                 )
                 .child(
                     Button::new("打开成片库")
@@ -290,14 +358,16 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                 ),
         )
         .child(el().w_full().h(1.0).fill(t.control_off))
-        .child(
-            text(v.href.as_str())
+        .child(if let Some(player) = &s.player {
+            el().w(420.0).h(746.0).video(player, SurfaceFit::Fit)
+        } else {
+            text("点「内嵌播放」在窗口里直接看；也可用「打开成片库」在浏览器打开。")
                 .font(type_::LABEL)
                 .color(t.text_secondary)
-                .wrap(),
-        )
+                .wrap()
+        })
         .child(
-            text("桌面端播放会交给系统默认播放器或浏览器；内嵌播放器后续版本再接。")
+            text(v.href.as_str())
                 .font(type_::LABEL)
                 .color(t.text_secondary)
                 .wrap(),
@@ -331,6 +401,22 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .grow(1.0)
                         .min_w(0.0)
                         .truncate(),
+                )
+                .child(
+                    TextInput::new(&s.import_url)
+                        .width(Some(320.0))
+                        .placeholder("粘贴文章链接，按回车或点导入")
+                        .on_edit(|s: &mut State| &mut s.import_url)
+                        .build(k),
+                )
+                .child(
+                    Button::new(if s.task == Some(crate::state::Task::Ingest) {
+                        "导入中…"
+                    } else {
+                        "导入链接"
+                    })
+                    .on_press(|s: &mut State| s.start_ingest())
+                    .build(k),
                 )
                 .child(
                     Button::new("上传文档")

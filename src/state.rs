@@ -69,6 +69,12 @@ pub enum Page {
 
 pub type Waker = Arc<dyn Fn() + Send + Sync>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Task {
+    Render,
+    Ingest,
+}
+
 pub struct State {
     pub root: PathBuf,
     pub page: Page,
@@ -79,6 +85,16 @@ pub struct State {
     pub render_exit: Arc<Mutex<Option<i32>>>,
     pub log_shown: String,
     pub waker: Option<Waker>,
+    pub task: Option<Task>,
+    // 内嵌播放
+    pub player: Option<rune::Player>,
+    // 新建期
+    pub new_open: bool,
+    pub new_date: rune::TextEdit,
+    pub new_slug: rune::TextEdit,
+    pub new_title: rune::TextEdit,
+    // 链接导入
+    pub import_url: rune::TextEdit,
     // 期数
     pub episodes: Vec<Episode>,
     pub selected: Option<usize>,
@@ -105,6 +121,13 @@ impl State {
             render_exit: Arc::new(Mutex::new(None)),
             log_shown: String::new(),
             waker: None,
+            task: None,
+            player: None,
+            new_open: false,
+            new_date: rune::TextEdit::new(""),
+            new_slug: rune::TextEdit::new(""),
+            new_title: rune::TextEdit::new(""),
+            import_url: rune::TextEdit::new(""),
             episodes: Vec::new(),
             selected: None,
             videos: Vec::new(),
@@ -173,6 +196,7 @@ impl State {
 
     pub fn select_video(&mut self, index: usize) {
         self.selected_video = Some(index);
+        self.player = None;
     }
 
     pub fn select_doc(&mut self, index: usize) {
@@ -202,6 +226,143 @@ impl State {
         self.selected_doc.and_then(|i| self.docs.get(i))
     }
 
+    // ---- 内嵌播放 ----
+
+    /// 在当前窗口里播放选中的成片（走 MinIO 公网 URL）。
+    pub fn play_embedded(&mut self) {
+        let Some(v) = self.selected_video_item() else {
+            return;
+        };
+        let url = BASE.to_string() + &encode_path(&v.href);
+        match &self.player {
+            Some(p) if p.is_playing() => {
+                p.pause();
+            }
+            Some(p) => {
+                p.play();
+            }
+            None => {
+                let p = rune::Player::url(url);
+                p.set_looping(true);
+                p.play();
+                self.player = Some(p);
+            }
+        }
+    }
+
+    // ---- 新建期 ----
+
+    pub fn toggle_new(&mut self) {
+        self.new_open = !self.new_open;
+        if self.new_open {
+            self.new_date = rune::TextEdit::new(&today_in_shanghai());
+            self.new_slug = rune::TextEdit::new("");
+            self.new_title = rune::TextEdit::new("");
+        }
+    }
+
+    pub fn create_episode(&mut self) {
+        let date = self.new_date.text.trim().to_string();
+        let slug = self.new_slug.text.trim().replace(' ', "-");
+        let title = self.new_title.text.trim().to_string();
+        if date.is_empty() || title.is_empty() {
+            self.status = "日期和标题必填".to_string();
+            return;
+        }
+        if !date.chars().all(|c| c.is_ascii_digit() || c == '-') || date.len() != 10 {
+            self.status = "日期格式 YYYY-MM-DD".to_string();
+            return;
+        }
+        let stem = if slug.is_empty() {
+            format!("ai-news-{}", date)
+        } else {
+            format!("ai-news-{}-{}", date, slug)
+        };
+        let path = self.root.join("data").join(format!("{}.json", stem));
+        if path.exists() {
+            self.status = format!("已存在：{}", path.display());
+            return;
+        }
+        if let Err(e) = fs::create_dir_all(self.root.join("data")) {
+            self.status = format!("创建目录失败：{}", e);
+            return;
+        }
+        let body = serde_json::json!({
+            "date": date,
+            "brand": "AI 快讯",
+            "intro": {
+                "title": title,
+                "voiceover": title
+            },
+            "items": [
+                {
+                    "headline": "待补充",
+                    "summary": "",
+                    "voiceover": "待补充",
+                    "source": "",
+                    "tag": ""
+                }
+            ],
+            "outro": {
+                "text": "关注我，每条发现 AI 圈新事件",
+                "voiceover": "关注我，下期见。"
+            }
+        });
+        let pretty = serde_json::to_string_pretty(&body).unwrap_or_default();
+        match fs::write(&path, pretty + "\n") {
+            Ok(_) => {
+                self.new_open = false;
+                self.page = Page::Episodes;
+                self.reload();
+                if let Some(i) = self.episodes.iter().position(|e| e.script == path) {
+                    self.selected = Some(i);
+                }
+                self.status = format!(
+                    "已新建 {}",
+                    path.file_name().unwrap_or_default().to_string_lossy()
+                );
+            }
+            Err(e) => self.status = format!("写入失败：{}", e),
+        }
+    }
+
+    // ---- 链接导入 ----
+
+    /// 用 `pnpm ingest <url>` 抓取文章并落盘到 docs/。
+    pub fn start_ingest(&mut self) {
+        if self.task.is_some() {
+            return;
+        }
+        let url = self.import_url.text.trim().to_string();
+        if !url.starts_with("http://") && !url.starts_with("https://") {
+            self.status = "请输入 http(s) 链接".to_string();
+            return;
+        }
+        if let Ok(mut log) = self.render_log.lock() {
+            log.clear();
+        }
+        if let Ok(mut ex) = self.render_exit.lock() {
+            *ex = None;
+        }
+        self.log_shown.clear();
+        self.task = Some(Task::Ingest);
+        self.status = "导入中…".to_string();
+
+        let root = self.root.clone();
+        let log = Arc::clone(&self.render_log);
+        let exit = Arc::clone(&self.render_exit);
+        let waker = self.waker.clone();
+        std::thread::spawn(move || {
+            let mut cmd = Command::new("cmd");
+            cmd.current_dir(&root)
+                .arg("/C")
+                .arg("pnpm")
+                .arg("ingest")
+                .arg(&url);
+            run_command(&mut cmd, log, exit, waker);
+        });
+    }
+
     /// 启动一次渲染：调用与命令行一致的 `pnpm pipe`，日志流到界面。
     pub fn start_render(&mut self) {
         if self.rendering {
@@ -227,6 +388,7 @@ impl State {
         }
         self.log_shown.clear();
         self.rendering = true;
+        self.task = Some(Task::Render);
         self.status = format!("渲染中：{}", ep.label());
 
         let root = self.root.clone();
@@ -253,49 +415,13 @@ impl State {
             if !slug.is_empty() {
                 cmd.arg(format!("--slug={}", slug));
             }
-            match cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
-                Ok(mut child) => {
-                    let mut readers = Vec::new();
-                    if let Some(out) = child.stdout.take() {
-                        readers.push(std::thread::spawn({
-                            let log = Arc::clone(&log);
-                            let waker = waker.clone();
-                            move || read_stream(out, log, waker)
-                        }));
-                    }
-                    if let Some(err) = child.stderr.take() {
-                        readers.push(std::thread::spawn({
-                            let log = Arc::clone(&log);
-                            let waker = waker.clone();
-                            move || read_stream(err, log, waker)
-                        }));
-                    }
-                    let code = child.wait().map(|s| s.code().unwrap_or(-1)).unwrap_or(-1);
-                    for r in readers {
-                        let _ = r.join();
-                    }
-                    if let Ok(mut ex) = exit.lock() {
-                        *ex = Some(code);
-                    }
-                }
-                Err(e) => {
-                    if let Ok(mut log) = log.lock() {
-                        log.push_str(&format!("启动失败：{}\n", e));
-                    }
-                    if let Ok(mut ex) = exit.lock() {
-                        *ex = Some(-1);
-                    }
-                }
-            }
-            if let Some(w) = waker {
-                w();
-            }
+            run_command(&mut cmd, log, exit, waker);
         });
     }
 
-    /// 每帧被 poll 调用：同步日志、检查渲染是否结束。
+    /// 每帧被 poll 调用：同步日志、检查后台任务是否结束。
     pub fn poll_render(&mut self) -> bool {
-        if !self.rendering {
+        if self.rendering == false && self.task.is_none() {
             return false;
         }
         let mut changed = false;
@@ -310,15 +436,26 @@ impl State {
         }
         let code = self.render_exit.lock().ok().and_then(|c| *c);
         if let Some(code) = code {
-            self.rendering = false;
-            self.reload();
-            // reload 会覆盖 status，完成提示要放在后面
-            self.status = if code == 0 {
-                "渲染完成，已上传".to_string()
+            let task = self.task.take();
+            if task == Some(Task::Ingest) {
+                self.reload();
+                self.status = if code == 0 {
+                    "导入完成".to_string()
+                } else {
+                    format!("导入失败，退出码 {}", code)
+                };
+                changed = true;
             } else {
-                format!("渲染失败，退出码 {}", code)
-            };
-            changed = true;
+                self.rendering = false;
+                self.reload();
+                // reload 会覆盖 status，完成提示要放在后面
+                self.status = if code == 0 {
+                    "渲染完成，已上传".to_string()
+                } else {
+                    format!("渲染失败，退出码 {}", code)
+                };
+                changed = true;
+            }
         }
         changed
     }
@@ -438,6 +575,51 @@ impl State {
                 .spawn();
         }
         self.status = format!("打开 {}", url);
+    }
+}
+
+fn run_command(
+    cmd: &mut Command,
+    log: Arc<Mutex<String>>,
+    exit: Arc<Mutex<Option<i32>>>,
+    waker: Option<Waker>,
+) {
+    match cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+        Ok(mut child) => {
+            let mut readers = Vec::new();
+            if let Some(out) = child.stdout.take() {
+                readers.push(std::thread::spawn({
+                    let log = Arc::clone(&log);
+                    let waker = waker.clone();
+                    move || read_stream(out, log, waker)
+                }));
+            }
+            if let Some(err) = child.stderr.take() {
+                readers.push(std::thread::spawn({
+                    let log = Arc::clone(&log);
+                    let waker = waker.clone();
+                    move || read_stream(err, log, waker)
+                }));
+            }
+            let code = child.wait().map(|s| s.code().unwrap_or(-1)).unwrap_or(-1);
+            for r in readers {
+                let _ = r.join();
+            }
+            if let Ok(mut ex) = exit.lock() {
+                *ex = Some(code);
+            }
+        }
+        Err(e) => {
+            if let Ok(mut log) = log.lock() {
+                log.push_str(&format!("启动失败：{}\n", e));
+            }
+            if let Ok(mut ex) = exit.lock() {
+                *ex = Some(-1);
+            }
+        }
+    }
+    if let Some(w) = waker {
+        w();
     }
 }
 
