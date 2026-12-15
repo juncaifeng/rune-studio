@@ -3,10 +3,10 @@ import fs from 'node:fs';
 let seq = 0;
 const id = () => 'n' + (++seq);
 const vars = {
-  bg: '#F4F1EA', panel: '#FBFAF6', card: '#FFFFFF', border: '#E5DFD3',
-  ink: '#1B1915', ink2: '#4A463D', dim: '#8A8375', accent: '#4F3DF0',
-  accentSoft: '#EEEAFF', ok: '#1D8A6B', warn: '#C7781A', danger: '#C0442F',
-  night: '#12100D', code: '#F0ECE2',
+  bg: '#F0F1F4', panel: '#FFFFFF', card: '#FFFFFF', border: '#D9DCE2',
+  ink: '#1A1C1F', ink2: '#3E4249', dim: '#606369', accent: '#2F7FE3',
+  accentSoft: '#E8F1FD', warnSoft: '#FDF1E3', ok: '#1DA758', warn: '#DF7B0C', danger: '#D94788',
+  night: '#0E1116', code: '#F4F6F9',
 };
 const V = (k) => '$' + k;
 const resolveColor = (c) => (c.startsWith('#') ? c : c.startsWith('$') ? c : V(c));
@@ -49,7 +49,7 @@ const btn = (label, {primary = false, ghost = false, width} = {}) => row('Btn ' 
   border: primary ? undefined : 'border', align: 'center', justify: 'center',
 }, [T('Label', label, {size: 13, weight: '600', color: primary ? '#FFFFFF' : 'ink'})]);
 
-const tabPill = (label, active) => col('Tab ' + label, {w: 86, h: 32, r: 8, fill: active ? V('card') : undefined, border: active ? 'border' : undefined, align: 'center', justify: 'center'}, [
+const tabPill = (label, active) => col('Tab ' + label, {w: 74, h: 28, r: 8, fill: active ? V('card') : undefined, border: active ? 'border' : undefined, align: 'center', justify: 'center'}, [
   T('Label', label, {size: 13, weight: active ? '700' : 'normal', color: active ? 'ink' : 'dim'}),
 ]);
 
@@ -84,8 +84,8 @@ const board0 = board('00 信息架构与流程', 0, [
   col('Principle', {x: 48, y: 520, w: 1184, h: 200, pad: 26, gap: 14, r: 16, fill: V('night')}, [
     T('Label', '设计原则', {size: 11, weight: '600', color: 'accent', mono: true}),
     T('P1', '主操作永远只有一个：渲染并上传 / 内嵌播放 / 导入链接。', {size: 20, weight: '600', color: '#FFFFFF'}),
-    T('P2', '状态可见：底部状态条 + 右栏日志，不用猜在不在跑。', {size: 14, color: '#C8C2B8'}),
-    T('P3', '深色只留给视频画面与状态反差，其余保持纸张浅色，降低长时间盯屏疲劳。', {size: 14, color: '#C8C2B8'}),
+    T('P2', '状态可见：底部状态条 + 右栏日志，不用猜在不在跑。', {size: 14, color: '#B6BDC9'}),
+    T('P3', '深色只留给视频画面与状态反差，其余保持中性浅灰，和 Rune 原生控件同一套色板。', {size: 14, color: '#B6BDC9'}),
   ]),
 ]);
 
@@ -93,7 +93,10 @@ const sidebar = (tabs, items, activeTab, activeItem, status) => col('Sidebar', {
   x: 0, y: 0, w: 272, h: 800, pad: [20, 16], gap: 14, fill: V('panel'), border: 'border', strokeW: {right: 1},
 }, [
   brand(),
-  row('Tabs', {gap: 6}, tabs.map((t) => tabPill(t, t === activeTab))),
+  col('Search', {w: 236, h: 34, pad: [0, 10], r: 8, fill: V('bg'), border: 'border', justify: 'center'}, [
+    T('Placeholder', '搜索期数 / 成片 / 文档', {size: 12, color: 'dim'}),
+  ]),
+  row('Tabs', {gap: 4, pad: 3, r: 10, fill: V('bg'), w: 236, justify: 'space_between'}, tabs.map((t) => tabPill(t, t === activeTab))),
   col('List', {gap: 4, w: 'fill_container'}, items.map((it) => {
     const active = it.title === activeItem;
     return col('Item ' + it.title, {w: 'fill_container', h: 48, pad: [8, 10], r: 8, fill: active ? V('card') : undefined, border: active ? 'border' : undefined, gap: 1}, [
@@ -127,7 +130,7 @@ const epRow = (tag, title, active) => row('Entry ' + tag, {w: 470, h: 44, pad: [
 ]);
 
 const board1 = board('01 期数工作台', 1400, [shell(
-  ['期数', '成片库', '文档'], epItems, '期数', '2026-12-15 · deepseek', '25 期 · E:\git\vid',
+  ['期数', '成片库', '文档'], epItems, '期数', '2026-12-15 · deepseek', '25 期 · 本地',
   [
     col('Header', {w: 956, gap: 4}, [
       T('Title', 'DeepSeek V4.1 Flash 1214 更新', {size: 26, weight: '700'}),
@@ -165,7 +168,7 @@ const board1 = board('01 期数工作台', 1400, [shell(
 )]);
 
 const board2 = board('02 新建期', 2800, [shell(
-  ['期数', '成片库', '文档'], epItems, '期数', '2026-12-15 · deepseek', '25 期 · E:\git\vid',
+  ['期数', '成片库', '文档'], epItems, '期数', '2026-12-15 · deepseek', '25 期 · 本地',
   [
     col('Header', {w: 956, gap: 4}, [
       T('Title', '新建一期', {size: 26, weight: '700'}),
@@ -196,14 +199,14 @@ const board2 = board('02 新建期', 2800, [shell(
 )]);
 
 const videoItems = [
-  {title: 'deepseek/portrait', meta: '2026-12-15 · 13.7 MB'},
-  {title: 'llmtool/portrait', meta: '2026-12-15 · 19.9 MB'},
-  {title: 'm4-cost/portrait', meta: '2026-12-14 · 13.9 MB'},
-  {title: 'split-v5-xhs/portrait', meta: '2026-12-14 · 18.5 MB'},
-  {title: 'subq/portrait', meta: '2026-12-11 · 23.5 MB'},
-  {title: 'qwensvg/portrait', meta: '2026-12-11 · 22.1 MB'},
-  {title: 'mim/portrait', meta: '2026-12-11 · 13.7 MB'},
-  {title: 'llmtool/portrait', meta: '2026-12-11 · 19.9 MB'},
+  {title: 'deepseek/portrait', meta: '2026-12-15 · 13.7 MB · 已发布', ok: true},
+  {title: 'llmtool/portrait', meta: '2026-12-15 · 19.9 MB · 已发布', ok: true},
+  {title: 'm4-cost/portrait', meta: '2026-12-14 · 13.9 MB · 未发布'},
+  {title: 'split-v5-xhs/portrait', meta: '2026-12-14 · 18.5 MB · 已发布', ok: true},
+  {title: 'subq/portrait', meta: '2026-12-11 · 23.5 MB · 已发布', ok: true},
+  {title: 'qwensvg/portrait', meta: '2026-12-11 · 22.1 MB · 已发布', ok: true},
+  {title: 'mim/portrait', meta: '2026-12-11 · 13.7 MB · 已发布', ok: true},
+  {title: 'llmtool/portrait', meta: '2026-12-11 · 19.9 MB · 已发布', ok: true},
 ];
 
 const board3 = board('03 成片库·内嵌播放', 4200, [shell(
@@ -217,13 +220,13 @@ const board3 = board('03 成片库·内嵌播放', 4200, [shell(
     row('PlayerRow', {w: 956, gap: 22, h: 'fill_container'}, [
       col('Video', {w: 300, h: 534, r: 14, fill: V('night'), border: 'border', pad: 18, justify: 'space_between'}, [
         row('Top', {w: 'fill_container', justify: 'space_between', align: 'center'}, [
-          pill('AI 快讯', 'accent', '#EEEAFF'),
+          pill('AI 快讯', 'accent', V('accentSoft')),
           T('Date', '2026-12-15', {size: 10, color: '#B9B1A3', mono: true}),
         ]),
         col('TitleBlock', {w: 'fill_container', gap: 10}, [
           col('Bar', {w: 4, h: 64, r: 2, fill: V('accent')}, []),
           T('VTitle', 'DeepSeek V4.1\nFlash 1214 更新', {size: 26, weight: '800', color: '#FFFFFF', lh: 1.15}),
-          T('VSub', '新版能自己操作电脑了', {size: 13, color: '#C8C2B8'}),
+          T('VSub', '新版能自己操作电脑了', {size: 13, color: '#B6BDC9'}),
         ]),
         T('Caption', '网页、App 和 API 都已经换成新版。', {size: 13, weight: '600', color: '#FFFFFF'}),
       ]),
@@ -293,7 +296,7 @@ const board5 = board('05 渲染中状态', 7000, [shell(
       T('Title', 'DeepSeek V4.1 Flash 1214 更新', {size: 26, weight: '700'}),
       T('Meta', '2026-12-15 · deepseek · 4 条 · 渲染中', {size: 12, color: 'warn', mono: true}),
     ]),
-    row('Actions', {gap: 8, align: 'center'}, [btn('打开成片'), btn('打开脚本'), btn('渲染中…', {primary: true}), btn('新建期'), btn('成片库'), btn('刷新')]),
+    row('Actions', {gap: 8, align: 'center'}, [btn('打开成片'), btn('打开脚本'), col('Btn 渲染中禁用', {h: 32, pad: [0, 14], r: 8, fill: V('accentSoft'), align: 'center', justify: 'center'}, [T('Label', '渲染中…', {size: 13, weight: '600', color: 'accent'})]), btn('新建期'), btn('成片库'), btn('刷新')]),
     row('Body', {w: 956, gap: 16, h: 'fill_container'}, [
       col('Entries', {w: 470, gap: 8, h: 'fill_container'}, [
         T('Label', '条目', {size: 11, weight: '600', color: 'dim', mono: true}),
@@ -306,9 +309,11 @@ const board5 = board('05 渲染中状态', 7000, [shell(
       col('LogPanel', {w: 470, h: 'fill_container', pad: 16, gap: 10, r: 12, fill: V('card'), border: 'border'}, [
         row('LogHead', {w: 'fill_container', justify: 'space_between', align: 'center'}, [
           T('Label', '渲染日志', {size: 11, weight: '600', color: 'dim', mono: true}),
-          pill('渲染中', 'warn', '#FBF0DE'),
+          pill('渲染中', 'warn', V('warnSoft')),
         ]),
-        col('Progress', {w: 'fill_container', h: 6, r: 3, fill: V('code')}, []),
+        row('Progress', {w: 'fill_container', h: 6, r: 3, fill: V('code')}, [
+          col('ProgressFill', {w: 392, h: 6, r: 3, fill: V('accent')}, []),
+        ]),
         col('LogBody', {w: 'fill_container', h: 340, pad: 12, r: 8, fill: V('code'), gap: 6}, [
           T('L1', '$ pnpm pipe news --date=2026-12-15 --slug=deepseek', {size: 11, color: 'ink2', mono: true, w: 390}),
           T('L2', '配音 1/6 intro', {size: 11, color: 'ink2', mono: true, w: 390}),
