@@ -9,7 +9,8 @@ use futures_util::StreamExt;
 use opencode_api::client::{Auth, Client};
 use opencode_api::generated::{
     EventSubscribeInput, LocationPublicRef, PromptInputSkillAttachment, SessionCreateInput,
-    SessionID, SessionInterruptInput, SessionPromptInput, V2Event,
+    SessionGetInput, SessionID, SessionInfoOutcome, SessionInterruptInput, SessionPromptInput,
+    V2Event,
 };
 use serde::{Deserialize, Serialize};
 
@@ -134,9 +135,17 @@ fn find_script_for_material(root: &Path, material_key: &str) -> String {
         return String::new();
     };
     let mut matches = Vec::new();
+    let mut fallback: Vec<(u64, PathBuf, serde_json::Value)> = Vec::new();
+    let doc_date = material_key.split('/').nth(1).unwrap_or("");
     for entry in entries.flatten() {
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if !stem.starts_with("ai-news-") {
             continue;
         }
         let Ok(text) = fs::read_to_string(&path) else {
@@ -151,14 +160,64 @@ fn find_script_for_material(root: &Path, material_key: &str) -> String {
             .and_then(|d| d.as_str())
             .is_some_and(|key| key == material_key);
         if matches_material {
-            matches.push(path);
+            matches.push(path.clone());
+            continue;
+        }
+        let date_matches = v
+            .get("date")
+            .and_then(|d| d.as_str())
+            .is_some_and(|d| d == doc_date);
+        if date_matches {
+            let modified = entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .map(|t| {
+                    t.duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_millis() as u64)
+                        .unwrap_or(0)
+                })
+                .unwrap_or(0);
+            fallback.push((modified, path, v));
         }
     }
-    matches.sort();
-    matches
-        .last()
-        .map(|p| p.to_string_lossy().replace('\\', "/"))
-        .unwrap_or_default()
+    if !matches.is_empty() {
+        matches.sort();
+        return matches
+            .last()
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_default();
+    }
+    // Agent 没写 material 时：选当天最新修改的脚本并补写关联，避免误认旧文件。
+    fallback.sort_by_key(|(modified, _, _)| *modified);
+    let Some((_, path, mut v)) = fallback.pop() else {
+        return String::new();
+    };
+    let title = v
+        .get("intro")
+        .and_then(|i| i.get("title"))
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .to_string();
+    if let Some(obj) = v.as_object_mut() {
+        obj.insert(
+            "material".into(),
+            serde_json::json!({
+                "doc": material_key,
+                "name": material_key.rsplit('/').next().unwrap_or(material_key),
+                "title": title,
+                "url": ""
+            }),
+        );
+        if fs::write(
+            &path,
+            serde_json::to_string_pretty(&v).unwrap_or_default() + "\n",
+        )
+        .is_ok()
+        {
+            return path.to_string_lossy().replace('\\', "/");
+        }
+    }
+    String::new()
 }
 
 fn preflight(root: &Path, script: &str) -> Result<PreflightReport, String> {
@@ -233,7 +292,12 @@ pub fn finish_review(
     else {
         return;
     };
-    if task.script.is_empty() {
+    let script = if task.script.is_empty() {
+        find_script_for_material(&root, &task.material_key)
+    } else {
+        task.script.clone()
+    };
+    if script.is_empty() {
         update_task(&tasks, &root, &id, &waker, |task| {
             task.stage = AgentStage::Failed;
             task.failed_step = 4;
@@ -242,7 +306,10 @@ pub fn finish_review(
         });
         return;
     }
-    match preflight(&root, &task.script) {
+    update_task(&tasks, &root, &id, &waker, |task| {
+        task.script = script.clone();
+    });
+    match preflight(&root, &script) {
         Ok(report) if report.ready => {
             update_task(&tasks, &root, &id, &waker, |task| {
                 task.stage = AgentStage::Ready;
@@ -407,7 +474,7 @@ async fn run_prompt(
 
     let text = match kind {
         PromptKind::Facts => format!(
-            "你是 vid-episode-production 的创作 agent。先阅读 skill 并执行第 1-2 步：读取素材 {}（MinIO key：{}），提炼事实与角度，写完整脚本 data/ai-news-<日期>-<slug>.json（intro/items/voiceover/source/tag 全部填写，不写占位），写 8-10 个标题候选到 data/titles-<日期>-<slug>.json 并运行 scripts/title-score.mjs 取 SELECTED 回填。slug 只用 ASCII。不要生成背景图、不要渲染、不要发布。完成后停止，等待人工审核①。",
+            "你是 vid-episode-production 的创作 agent。先阅读 skill 并执行第 1-2 步：读取素材 {}（MinIO key：{}），提炼事实与角度，写完整脚本 data/ai-news-<日期>-<slug>.json（intro/items/voiceover/source/tag 全部填写，不写占位，并写入 material.doc=<素材 key> / material.name / material.title / material.url 关联），写 8-10 个标题候选到 data/titles-<日期>-<slug>.json 并运行 scripts/title-score.mjs 取 SELECTED 回填。slug 只用 ASCII；若目标 ai-news 文件已存在，给 slug 加 -m1 或递增后缀，禁止覆盖已有期数。不要生成背景图、不要渲染、不要发布。完成后停止，等待人工审核①。",
             material_name, material_key
         ),
         PromptKind::AssetsQa => "继续同一期创作，执行 skill 第 4-5 步：为刚写的脚本生成背景（960x1344，prompt 必须含 no text, no letters, no watermark）、选原文插图并复制到 public/images/<日期>-<slug>/，写完整 credits.json（含 bytes/sha256/来源/许可）。然后生成 props、抽封面与各条目帧并检查版式，写 data/qa-<脚本名>.json（passed=true 且 stills 为真实路径）。只改素材与 QA，不重选题、不改标题。完成后停止，等待人工审核②。".to_string(),
@@ -435,14 +502,41 @@ async fn run_prompt(
         .await
         .map_err(|e| format!("发送创作 prompt 失败：{}", e))?;
 
-    while let Some(item) = events.next().await {
-        let event = item.map_err(|e| format!("OpenCode 事件流错误：{}", e))?;
-        match event {
-            V2Event::SessionIdle(e) if e.data.session_id.0 == session_id => break,
-            V2Event::SessionStepFailed(e) if e.data.session_id.0 == session_id => {
-                return Err(format!("OpenCode 步骤失败：{:?}", e.data));
+    let mut poll = tokio::time::interval(std::time::Duration::from_secs(3));
+    loop {
+        tokio::select! {
+            item = events.next() => {
+                let event = item
+                    .ok_or_else(|| "OpenCode 事件流已结束".to_string())?
+                    .map_err(|e| format!("OpenCode 事件流错误：{}", e))?;
+                match event {
+                    V2Event::SessionIdle(e) if e.data.session_id.0 == session_id => {
+                        break;
+                    }
+                    V2Event::SessionStepEnded(e) if e.data.session_id.0 == session_id => {
+                        break;
+                    }
+                    V2Event::SessionStepFailed(e) if e.data.session_id.0 == session_id => {
+                        return Err(format!("OpenCode 步骤失败：{:?}", e.data));
+                    }
+                    _ => {}
+                }
             }
-            _ => {}
+            _ = poll.tick() => {
+                let info = client
+                    .session_get(&SessionGetInput {
+                        session_id: SessionID(session_id.clone()),
+                    })
+                    .await
+                    .map_err(|e| format!("查询 OpenCode session 状态失败：{}", e))?;
+                match info.outcome {
+                    Some(SessionInfoOutcome::Succeeded) => break,
+                    Some(SessionInfoOutcome::Failed) | Some(SessionInfoOutcome::Interrupted) => {
+                        return Err("OpenCode 任务未完成或已被中断".into());
+                    }
+                    Some(SessionInfoOutcome::Unknown(_)) | None => {}
+                }
+            }
         }
     }
 
@@ -465,7 +559,12 @@ async fn run_prompt(
             });
         }
         PromptKind::Repair => {
-            let report = preflight(root, &script)?;
+            let mut report = preflight(root, &script)?;
+            if !report.ready {
+                // Agent 刚写完素材时，文件落盘可能略晚于 prompt 完成；短延迟后再复核一次，自动回到 ready。
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                report = preflight(root, &script)?;
+            }
             if report.ready {
                 update_task(tasks, root, id, waker, |task| {
                     task.stage = AgentStage::Ready;
@@ -494,6 +593,21 @@ fn open_client() -> Result<Client, String> {
     if let Ok(password) = std::env::var("OPENCODE_SERVER_PASSWORD") {
         if !password.is_empty() {
             client = client.auth(Auth::password(password));
+        }
+    } else if let Ok(home) = std::env::var("USERPROFILE") {
+        // OpenCode desktop 的本地 service.json：没有显式环境变量时复用同一台机器的本地服务凭据。
+        let path = PathBuf::from(home)
+            .join(".config")
+            .join("opencode")
+            .join("service.json");
+        if let Ok(text) = fs::read_to_string(path) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+                if let Some(password) = v.get("password").and_then(|p| p.as_str()) {
+                    if !password.is_empty() {
+                        client = client.auth(Auth::password(password.to_string()));
+                    }
+                }
+            }
         }
     }
     Ok(client)

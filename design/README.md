@@ -43,6 +43,8 @@
 - v0.8 落地：新建期从素材开始——不再手填标题，表单选择一篇已导入文档，自动从 Markdown 生成标题、导语与章节条目并写入 material 关联；文档页「开始创作」可直接用当前文章建期
 - v0.9 落地：渲染前完整性门禁——期数详情显示脚本/标题评分/背景与插图/时长/版式 QA 五项检查，未齐禁用渲染；与标准 skill `vid-episode-production` 共用 `scripts/episode-preflight.mjs` 契约
 - v0.10 M0 落地：`AGENT-UX.md` 的工作台已接入 OpenCode session/prompt/event，含任务持久化、两次人工审核与失败局部补齐
+- v0.11 M1/M2 落地：真实 OpenCode 完成态轮询、失败补齐自动 ready、标题/副标题在线编辑与重新预检；成片库新增发布稿、7 项红线检查与 UTF-8 复制，仍由人工发布。右栏使用有界滚动容纳长发布稿
+- 真机证据：`out-shots/m1-long-title-rejected.png`、`m2-publish-copied-button.png`、`m2-redline-blocked.png`，验收记录见 `docs/VERIFICATION.md`
 
 ## 重新生成
 

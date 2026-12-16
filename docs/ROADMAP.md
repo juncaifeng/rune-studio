@@ -1,35 +1,35 @@
 # 路线图
 
-## v0.1 — 只读控制台（当前）
+## v0.1–v0.8 — 桌面流水线基础（已完成）
 
-- 扫描 `data/*.json`、倒序列出
-- 详情：标题、条目、状态
-- 打开成片 / 脚本 / 成片库
-- `RUNE_STUDIO_ROOT` 覆盖工作目录
-- CI：fmt / lock / build+clippy+test / Release
+- 期数、文档、成片库与内嵌播放
+- 新建期、链接导入、异步上传文档
+- 渲染上传、实时日志、发布状态持久化
+- Markdown 图片预览、ASCII-safe slug
 
-## v0.2 — 取代成片库首页（当前）
+## v0.9 — 渲染前完整性门禁（已完成）
 
-- 成片库页：读取 manifest.json，列出并播放成片
-- 文档页：列出 docs/，站内 Markdown 预览
-- 侧栏三页导航
+- 脚本/标题/素材/时长/QA 五项 preflight
+- `ready=false` 禁止渲染
+- 标准 `vid-episode-production` 创作契约
 
-## v0.3 — 能触发、能上传（当前）
+## v0.10 — Agent 创作工作台（已完成）
 
-- 渲染按钮：调用 `pnpm pipe news --date --script --slug --render --upload`
-- 实时日志面板（stdout/stderr 流式）
-- 桌面端选择文件上传到 docs/
-- 完成后自动刷新成片状态
+- OpenCode session/prompt/event 与任务持久化
+- 两次人工审核、五步状态、失败局部补齐
 
-## v0.3 — 能改
+## v0.11 — 真实联调与发布稿闭环（当前）
 
-- 脚本字段编辑（headline / summary / voiceover）
-- 条目增删排序
-- 保存前 schema 校验
-- 变更历史与回滚
+- 真实 OpenCode server 鉴权与完成态轮询
+- 失败补齐后自动 ready；标题/副标题在线修改与重新预检
+- 真实渲染上传进入成片库
+- 发布稿生成、7 项红线检查、UTF-8 复制与人工发布边界
+- 既有稿件/发布记录防覆盖，跨模板无 slug 文件隔离
 
-## v0.4 — 能发
+## v1.0 — 团队可复用产品（下一步）
 
-- 成片预览播放器
-- 素材与 credits 查看
-- 发布状态（已发 / 草稿 / 限流）记录
+- 将标准 skill、契约与校验脚本随产品版本分发，避免依赖某台机器的用户目录
+- 提供可移植的 vid/OpenCode 配置与首次启动检查，错误信息可操作
+- 给团队和 Agent 提供从安装、创作、审核到人工发布的标准操作包
+- 在干净 Windows 环境验收安装与完整闭环；保持 GitHub Actions 构建和 tag Release
+- 增加发布稿在线编辑、版本 diff 与人工确认记录，不引入自动发布

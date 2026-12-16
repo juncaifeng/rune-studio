@@ -214,7 +214,7 @@ fn list_row(title: &str, sub: &str, active: bool, t: &Theme, sub_color: rune::Co
 fn detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
     match s.page {
         Page::Episodes => episode_detail(s, t, k, dark),
-        Page::Videos => video_detail(s, t, k),
+        Page::Videos => video_detail(s, t, k, dark),
         Page::Docs => docs_detail(s, t, k),
         Page::Agent => agent_detail(s, t, k, dark),
     }
@@ -684,7 +684,7 @@ fn new_episode_form(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
         )
 }
 
-fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
+fn video_detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
     let Some(v) = s.selected_video_item() else {
         return empty(t, "成片库是空的", "点刷新重新拉取 manifest.json");
     };
@@ -751,6 +751,11 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                     .build(k),
                 )
                 .child(
+                    Button::new("生成发布稿")
+                        .on_press(|s: &mut State| s.generate_publish_draft())
+                        .build(k),
+                )
+                .child(
                     Button::new("刷新")
                         .on_press(|s: &mut State| s.reload())
                         .build(k),
@@ -770,6 +775,7 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .h_full()
                         .min_h(0.0)
                         .gap(12.0)
+                        .scroll(ScrollSpec::default())
                         .child(info_card(
                             "当前成片",
                             t,
@@ -777,7 +783,7 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                                 ("名称".to_string(), v.name.clone()),
                                 ("日期".to_string(), v.date.clone()),
                                 ("大小".to_string(), fmt_size(v.bytes)),
-                                ("更新时间".to_string(), updated),
+                                ("更新时间".to_string(), updated.clone()),
                                 (
                                     "播放".to_string(),
                                     if playing { "播放中" } else { "就绪" }.to_string(),
@@ -804,9 +810,154 @@ fn video_detail(s: &State, t: &Theme, k: &Kit) -> El {
                                 ),
                                 ("画面".to_string(), "不带其他平台界面或 logo".to_string()),
                             ],
-                        )),
+                        ))
+                        .child(publish_card(s, t, k, dark)),
                 ),
         )
+}
+
+fn publish_card(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
+    let mut body = col()
+        .w_full()
+        .gap(8.0)
+        .padding(14.0)
+        .radius(10.0)
+        .fill(t.card)
+        .border(1.0, t.control_off)
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    text("发布稿与红线检查")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary)
+                        .grow(1.0),
+                )
+                .child(
+                    text(if let Some(draft) = &s.publish_draft {
+                        if draft.ready {
+                            "通过"
+                        } else {
+                            "未通过"
+                        }
+                    } else {
+                        "未生成"
+                    })
+                    .font(type_::LABEL)
+                    .color(if let Some(draft) = &s.publish_draft {
+                        if draft.ready {
+                            published_color(dark)
+                        } else {
+                            status_color("fail", dark, t)
+                        }
+                    } else {
+                        t.text_secondary
+                    }),
+                ),
+        );
+    if let Some(draft) = &s.publish_draft {
+        for check in &draft.checks {
+            let color = status_color(check.status.as_str(), dark, t);
+            let mark = match check.status.as_str() {
+                "pass" => "✓",
+                "warn" => "!",
+                "fail" => "×",
+                _ => "·",
+            };
+            body = body.child(
+                row()
+                    .w_full()
+                    .gap(6.0)
+                    .child(text(mark).font(type_::LABEL).color(color).w(14.0))
+                    .child(
+                        text(check.label.as_str())
+                            .font(type_::LABEL)
+                            .color(color)
+                            .w(92.0),
+                    )
+                    .child(
+                        text(check.message.as_str())
+                            .font(type_::LABEL)
+                            .color(t.text_secondary)
+                            .wrap(),
+                    ),
+            );
+        }
+        body = body
+            .child(
+                text(draft.title.as_str())
+                    .font(type_::BODY)
+                    .color(t.text)
+                    .wrap(),
+            )
+            .child(
+                text(
+                    if draft.content.chars().count() > 360 {
+                        format!("{}…", draft.content.chars().take(360).collect::<String>())
+                    } else {
+                        draft.content.clone()
+                    }
+                    .as_str(),
+                )
+                .font(type_::LABEL)
+                .color(t.text_secondary)
+                .wrap(),
+            )
+            .child(
+                text(format!("话题：{}", draft.tags.join(" · ")).as_str())
+                    .font(type_::LABEL)
+                    .color(t.text_secondary)
+                    .wrap(),
+            )
+            .child(
+                text(format!("视频：{}", draft.video_key).as_str())
+                    .font(type_::LABEL)
+                    .color(t.text_secondary)
+                    .wrap(),
+            )
+            .child(
+                text(
+                    format!(
+                        "来源：{}",
+                        if draft.source.is_empty() {
+                            "未记录"
+                        } else {
+                            draft.source.as_str()
+                        }
+                    )
+                    .as_str(),
+                )
+                .font(type_::LABEL)
+                .color(t.text_secondary)
+                .wrap(),
+            )
+            .child(
+                text(format!("文件：{}", draft.path.display()).as_str())
+                    .font(type_::LABEL)
+                    .color(t.text_secondary)
+                    .wrap(),
+            );
+        if draft.ready {
+            body = body.child(
+                Button::new(if s.publish_copied {
+                    "已复制 ✓"
+                } else {
+                    "复制发布稿"
+                })
+                .on_press(|s: &mut State| s.copy_publish_draft())
+                .build(k),
+            );
+        }
+    } else {
+        body = body.child(
+            text("生成标题、正文与标签，自动检查福利措辞、引导动作、其他平台界面、视频 key 与标签数量；通过后仍需人工发布。")
+                .font(type_::LABEL)
+                .color(t.text_secondary)
+                .wrap(),
+        );
+    }
+    body
 }
 
 fn info_card(title: &str, t: &Theme, pairs: Vec<(String, String)>) -> El {
@@ -1005,7 +1156,10 @@ fn status_soft(status: &str, dark: bool, t: &Theme) -> rune::Color {
     }
 }
 
-fn agent_preview(task: &crate::agent::AgentTask, t: &Theme, dark: bool) -> El {
+fn agent_preview(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
+    let Some(task) = s.selected_agent_task() else {
+        return el().h(0.0);
+    };
     let mut card = col()
         .grow(1.0)
         .h_full()
@@ -1049,14 +1203,46 @@ fn agent_preview(task: &crate::agent::AgentTask, t: &Theme, dark: bool) -> El {
                 .and_then(|i| i.get("subtitle"))
                 .and_then(|x| x.as_str())
                 .unwrap_or("");
-            card = card
-                .child(text(title).font(type_::TITLE).color(t.text).wrap())
-                .child(
-                    text(subtitle)
-                        .font(type_::LABEL)
-                        .color(t.text_secondary)
-                        .wrap(),
-                );
+            let editable = matches!(
+                task.stage,
+                crate::agent::AgentStage::ReviewQa
+                    | crate::agent::AgentStage::Ready
+                    | crate::agent::AgentStage::Failed
+            );
+            if editable {
+                card = card
+                    .child(
+                        text("在线修改标题 / 副标题，保存后重新预检")
+                            .font(type_::LABEL)
+                            .color(t.text_secondary),
+                    )
+                    .child(
+                        TextInput::new(&s.edit_title)
+                            .width(Some(390.0))
+                            .on_edit(|s: &mut State| &mut s.edit_title)
+                            .build(k),
+                    )
+                    .child(
+                        TextInput::new(&s.edit_subtitle)
+                            .width(Some(390.0))
+                            .on_edit(|s: &mut State| &mut s.edit_subtitle)
+                            .build(k),
+                    )
+                    .child(
+                        Button::new("保存并重跑预检")
+                            .on_press(|s: &mut State| s.save_agent_intro())
+                            .build(k),
+                    );
+            } else {
+                card = card
+                    .child(text(title).font(type_::TITLE).color(t.text).wrap())
+                    .child(
+                        text(subtitle)
+                            .font(type_::LABEL)
+                            .color(t.text_secondary)
+                            .wrap(),
+                    );
+            }
             if let Some(items) = v.get("items").and_then(|i| i.as_array()) {
                 for (i, item) in items.iter().take(4).enumerate() {
                     let headline = item.get("headline").and_then(|x| x.as_str()).unwrap_or("");
@@ -1144,12 +1330,22 @@ fn agent_actions(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
         }
         crate::agent::AgentStage::Failed => {
             actions = actions.child(
+                Button::new("重新预检")
+                    .on_press(|s: &mut State| s.recheck_agent())
+                    .build(k),
+            );
+            actions = actions.child(
                 Button::new("让 Agent 补齐")
                     .on_press(|s: &mut State| s.continue_agent())
                     .build(k),
             );
         }
         crate::agent::AgentStage::Ready => {
+            actions = actions.child(
+                Button::new("重新预检")
+                    .on_press(|s: &mut State| s.recheck_agent())
+                    .build(k),
+            );
             actions = actions.child(
                 Button::new("去渲染")
                     .on_press(|s: &mut State| s.continue_agent())
@@ -1237,7 +1433,7 @@ fn agent_detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
                 .min_h(0.0)
                 .gap(16.0)
                 .child(agent_steps(task, t, dark))
-                .child(agent_preview(task, t, dark)),
+                .child(agent_preview(s, t, k, dark)),
         )
         .child(agent_actions(s, t, k, dark))
 }

@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -89,6 +89,8 @@ pub enum Task {
 
 #[derive(Clone, Debug, serde::Deserialize)]
 pub struct PreflightCheck {
+    #[allow(dead_code)]
+    pub id: String,
     pub label: String,
     pub status: String,
     pub message: String,
@@ -105,6 +107,18 @@ pub struct DocImages {
     pub total: usize,
     pub loaded: usize,
     pub failed: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct PublishDraft {
+    pub path: PathBuf,
+    pub title: String,
+    pub content: String,
+    pub tags: Vec<String>,
+    pub video_key: String,
+    pub source: String,
+    pub ready: bool,
+    pub checks: Vec<PreflightCheck>,
 }
 
 pub struct State {
@@ -137,6 +151,8 @@ pub struct State {
     pub new_material: Option<usize>,
     pub new_material_title: String,
     pub new_material_note: String,
+    pub edit_title: rune::TextEdit,
+    pub edit_subtitle: rune::TextEdit,
     // 链接导入
     pub import_url: rune::TextEdit,
     // 期数
@@ -145,6 +161,8 @@ pub struct State {
     // 成片库
     pub videos: Vec<VideoItem>,
     pub selected_video: Option<usize>,
+    pub publish_draft: Option<PublishDraft>,
+    pub publish_copied: bool,
     // 文档
     pub docs: Vec<DocItem>,
     pub selected_doc: Option<usize>,
@@ -198,11 +216,15 @@ impl State {
             new_material: None,
             new_material_title: String::new(),
             new_material_note: String::new(),
+            edit_title: rune::TextEdit::new(""),
+            edit_subtitle: rune::TextEdit::new(""),
             import_url: rune::TextEdit::new(""),
             episodes: Vec::new(),
             selected: None,
             videos: Vec::new(),
             selected_video: None,
+            publish_draft: None,
+            publish_copied: false,
             docs: Vec::new(),
             selected_doc: None,
             doc_text: String::new(),
@@ -285,6 +307,7 @@ impl State {
                     };
                 }
                 self.status = format!("{} 个创作任务", self.agent_shown.len());
+                self.load_agent_edit_fields();
             }
         }
     }
@@ -297,6 +320,8 @@ impl State {
     pub fn select_video(&mut self, index: usize) {
         self.selected_video = Some(index);
         self.player = None;
+        self.publish_draft = None;
+        self.publish_copied = false;
     }
 
     pub fn select_doc(&mut self, index: usize) {
@@ -460,6 +485,98 @@ impl State {
 
     pub fn select_agent(&mut self, index: usize) {
         self.selected_agent = Some(index);
+        self.load_agent_edit_fields();
+    }
+
+    pub fn load_agent_edit_fields(&mut self) {
+        self.edit_title = rune::TextEdit::new("");
+        self.edit_subtitle = rune::TextEdit::new("");
+        let Some(task) = self.selected_agent_task() else {
+            return;
+        };
+        if task.script.is_empty() {
+            return;
+        }
+        let Ok(text) = fs::read_to_string(&task.script) else {
+            return;
+        };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
+            return;
+        };
+        let title = v
+            .get("intro")
+            .and_then(|i| i.get("title"))
+            .and_then(|x| x.as_str())
+            .unwrap_or("");
+        let subtitle = v
+            .get("intro")
+            .and_then(|i| i.get("subtitle"))
+            .and_then(|x| x.as_str())
+            .unwrap_or("");
+        self.edit_title = rune::TextEdit::new(title);
+        self.edit_subtitle = rune::TextEdit::new(subtitle);
+    }
+
+    pub fn save_agent_intro(&mut self) {
+        let Some(task) = self.selected_agent_task().cloned() else {
+            return;
+        };
+        if task.script.is_empty() {
+            self.status = "还没有可编辑的脚本".to_string();
+            return;
+        }
+        let title = self.edit_title.text.trim().to_string();
+        let subtitle = self.edit_subtitle.text.trim().to_string();
+        if title.is_empty() {
+            self.status = "标题不能为空".to_string();
+            return;
+        }
+        let Ok(text) = fs::read_to_string(&task.script) else {
+            self.status = "读取脚本失败".to_string();
+            return;
+        };
+        let Ok(mut v) = serde_json::from_str::<serde_json::Value>(&text) else {
+            self.status = "脚本 JSON 无法解析".to_string();
+            return;
+        };
+        let Some(intro) = v.get_mut("intro").and_then(|i| i.as_object_mut()) else {
+            self.status = "脚本缺少 intro".to_string();
+            return;
+        };
+        intro.insert("title".into(), serde_json::Value::String(title.clone()));
+        intro.insert("subtitle".into(), serde_json::Value::String(subtitle));
+        if let Err(e) = fs::write(
+            &task.script,
+            serde_json::to_string_pretty(&v).unwrap_or_default() + "\n",
+        ) {
+            self.status = format!("写入脚本失败：{}", e);
+            return;
+        }
+        // 把新标题放到候选首位；预检脚本会重新跑 SELECTED，若新标题不合格仍会失败并显示原因。
+        let stem = std::path::Path::new(&task.script)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .trim_start_matches("ai-news-")
+            .to_string();
+        let titles_path = self.root.join("data").join(format!("titles-{}.json", stem));
+        if let Ok(raw) = fs::read_to_string(&titles_path) {
+            if let Ok(mut candidates) = serde_json::from_str::<Vec<String>>(&raw) {
+                candidates.retain(|c| c != &title);
+                candidates.insert(0, title);
+                let _ = fs::write(
+                    titles_path,
+                    serde_json::to_string_pretty(&candidates).unwrap_or_default() + "\n",
+                );
+            }
+        }
+        crate::agent::finish_review(
+            self.agent_tasks.clone(),
+            self.root.clone(),
+            task.id,
+            self.waker.clone(),
+        );
+        self.status = "标题已保存，已重新预检".to_string();
     }
 
     pub fn start_agent_from_selected_doc(&mut self) {
@@ -502,15 +619,38 @@ impl State {
                     self.waker.clone(),
                 );
             }
-            crate::agent::AgentStage::Failed => crate::agent::repair_task(
-                self.agent_tasks.clone(),
-                self.root.clone(),
-                task.id,
-                self.waker.clone(),
-            ),
+            crate::agent::AgentStage::Failed => {
+                if task.script.is_empty() {
+                    crate::agent::finish_review(
+                        self.agent_tasks.clone(),
+                        self.root.clone(),
+                        task.id,
+                        self.waker.clone(),
+                    );
+                } else {
+                    crate::agent::repair_task(
+                        self.agent_tasks.clone(),
+                        self.root.clone(),
+                        task.id,
+                        self.waker.clone(),
+                    );
+                }
+            }
             crate::agent::AgentStage::Ready => self.open_agent_script(task.script),
             _ => {}
         }
+    }
+
+    pub fn recheck_agent(&mut self) {
+        let Some(task) = self.selected_agent_task().cloned() else {
+            return;
+        };
+        crate::agent::finish_review(
+            self.agent_tasks.clone(),
+            self.root.clone(),
+            task.id,
+            self.waker.clone(),
+        );
     }
 
     pub fn stop_agent(&mut self) {
@@ -545,6 +685,250 @@ impl State {
 
     pub fn selected_episode(&self) -> Option<&Episode> {
         self.selected.and_then(|i| self.episodes.get(i))
+    }
+
+    pub fn generate_publish_draft(&mut self) {
+        self.publish_copied = false;
+        let Some(video) = self.selected_video_item().cloned() else {
+            self.status = "先选择一个成片".to_string();
+            return;
+        };
+        let slug = video_slug(&video.href);
+        let date = if video.date.is_empty() {
+            today_in_shanghai()
+        } else {
+            video.date.clone()
+        };
+        let draft_slug = if slug.is_empty() {
+            let template = video_template(&video.href);
+            if template == "ai-news" {
+                "daily".to_string()
+            } else {
+                format!("{}-daily", template)
+            }
+        } else {
+            slug.clone()
+        };
+        let path = self
+            .root
+            .join("data")
+            .join(format!("xhs-{}-{}.json", draft_slug, date));
+
+        // 不覆盖人工稿件或已发布记录。只有本工具生成的草稿才允许重新生成。
+        if path.exists() {
+            let existing = fs::read_to_string(&path)
+                .ok()
+                .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok());
+            let Some(existing) = existing else {
+                self.status = "既有发布稿无法解析，未覆盖原文件".to_string();
+                return;
+            };
+            if existing.get("generated_by").and_then(|v| v.as_str()) != Some("rune-studio") {
+                let title = existing
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(video.name.as_str())
+                    .to_string();
+                let content = existing
+                    .get("content")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let tags = existing
+                    .get("tags")
+                    .and_then(|v| v.as_array())
+                    .map(|items| {
+                        items
+                            .iter()
+                            .filter_map(|v| v.as_str().map(str::to_string))
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                let video_key = existing
+                    .get("video_key")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(video.href.as_str())
+                    .to_string();
+                let source = existing
+                    .get("source")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let checks = redline_checks(&title, &content, &video_key, &tags);
+                let ready = checks.iter().all(|c| c.status != "fail");
+                self.status =
+                    if existing.get("status").and_then(|v| v.as_str()) == Some("published") {
+                        "已载入既有发布记录，未覆盖原文件".to_string()
+                    } else {
+                        "已载入既有发布稿，未覆盖人工编辑".to_string()
+                    };
+                self.publish_draft = Some(PublishDraft {
+                    path,
+                    title,
+                    content,
+                    tags,
+                    video_key,
+                    source,
+                    ready,
+                    checks,
+                });
+                return;
+            }
+        }
+
+        let script = scan(&self.root)
+            .into_iter()
+            .find(|e| e.slug == slug && e.date == date)
+            .and_then(|e| fs::read_to_string(e.script).ok())
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
+        let (title, content, source) = match &script {
+            Some(v) => {
+                let title = v
+                    .get("intro")
+                    .and_then(|i| i.get("title"))
+                    .and_then(|x| x.as_str())
+                    .unwrap_or(video.name.as_str())
+                    .to_string();
+                let mut parts = Vec::new();
+                let intro = v
+                    .get("intro")
+                    .and_then(|i| i.get("voiceover"))
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .trim();
+                if !intro.is_empty() {
+                    parts.push(intro.to_string());
+                    parts.push(String::new());
+                }
+                if let Some(items) = v.get("items").and_then(|i| i.as_array()) {
+                    parts.push("本期重点：".into());
+                    for item in items.iter().take(4) {
+                        let headline = item.get("headline").and_then(|x| x.as_str()).unwrap_or("");
+                        let summary = item.get("summary").and_then(|x| x.as_str()).unwrap_or("");
+                        parts.push(format!("· {}：{}", headline, summary));
+                    }
+                }
+                parts.push(String::new());
+                parts.push("数据与观点来自官方文章，完整内容见本期视频。".into());
+                let material = v.get("material");
+                let source = material
+                    .and_then(|m| m.get("url"))
+                    .and_then(|x| x.as_str())
+                    .filter(|x| !x.trim().is_empty())
+                    .or_else(|| material.and_then(|m| m.get("doc")).and_then(|x| x.as_str()))
+                    .unwrap_or("")
+                    .to_string();
+                (title, parts.join("\n"), source)
+            }
+            None => (
+                video.name.clone(),
+                format!(
+                    "{}\n\n数据与观点来自官方文章，完整内容见本期视频。",
+                    video.name
+                ),
+                String::new(),
+            ),
+        };
+        let all_text = format!("{} {} {}", title, content, slug);
+        let tags = if all_text.to_lowercase().contains("deepseek") {
+            vec![
+                "AI".into(),
+                "DeepSeek".into(),
+                "大模型".into(),
+                "CUA".into(),
+            ]
+        } else if all_text.to_lowercase().contains("minimax") {
+            vec![
+                "AI".into(),
+                "MiniMax".into(),
+                "大模型".into(),
+                "稀疏注意力".into(),
+            ]
+        } else {
+            vec![
+                "AI".into(),
+                "大模型".into(),
+                "人工智能".into(),
+                "科技".into(),
+            ]
+        };
+        let checks = redline_checks(&title, &content, &video.href, &tags);
+        let ready = checks.iter().all(|c| c.status != "fail");
+        if ready {
+            let body = serde_json::json!({
+                "title": title,
+                "content": content,
+                "tags": tags,
+                "video_key": video.href,
+                "source": source,
+                "generated_by": "rune-studio",
+            });
+            if let Err(e) = fs::write(
+                &path,
+                serde_json::to_string_pretty(&body).unwrap_or_default() + "\n",
+            ) {
+                self.status = format!("发布稿写入失败：{}", e);
+                return;
+            }
+            self.status = "发布稿已生成并通过红线检查，可复制后人工发布".to_string();
+        } else {
+            self.status = "发布稿未通过红线检查，未写入文件；请先修改文案".to_string();
+        }
+        self.publish_draft = Some(PublishDraft {
+            path,
+            title,
+            content,
+            tags,
+            video_key: video.href.clone(),
+            source,
+            ready,
+            checks,
+        });
+    }
+
+    pub fn copy_publish_draft(&mut self) {
+        let Some(draft) = &self.publish_draft else {
+            self.status = "先生成发布稿".to_string();
+            return;
+        };
+        if !draft.ready {
+            self.status = "红线检查未通过，不能复制发布稿".to_string();
+            return;
+        }
+        let clipboard = publish_clipboard_text(&draft.title, &draft.content, &draft.tags);
+        let result = (|| -> Result<(), String> {
+            let mut child = Command::new("powershell")
+                .args([
+                    "-NoProfile",
+                    "-Command",
+                    "[Console]::InputEncoding = [System.Text.Encoding]::UTF8; Set-Clipboard -Value ([Console]::In.ReadToEnd())",
+                ])
+                .stdin(Stdio::piped())
+                .spawn()
+                .map_err(|e| e.to_string())?;
+            child
+                .stdin
+                .take()
+                .ok_or_else(|| "无法打开剪贴板输入".to_string())?
+                .write_all(clipboard.as_bytes())
+                .map_err(|e| e.to_string())?;
+            let output = child.wait_with_output().map_err(|e| e.to_string())?;
+            if output.status.success() {
+                Ok(())
+            } else {
+                Err(String::from_utf8_lossy(&output.stderr).to_string())
+            }
+        })();
+        match result {
+            Ok(()) => {
+                self.publish_copied = true;
+                self.status = "已复制标题、正文与话题；请在发布页核对后人工发布".to_string();
+            }
+            Err(e) => {
+                self.publish_copied = false;
+                self.status = format!("复制失败：{}", e);
+            }
+        }
     }
 
     pub fn selected_video_item(&self) -> Option<&VideoItem> {
@@ -1151,6 +1535,192 @@ impl State {
         }
         self.status = format!("打开 {}", url);
     }
+}
+
+fn video_slug(href: &str) -> String {
+    let parts = href.split('/').collect::<Vec<_>>();
+    if parts.len() >= 5 {
+        parts[parts.len() - 2].to_string()
+    } else {
+        String::new()
+    }
+}
+
+fn video_template(href: &str) -> &str {
+    href.split('/').nth(1).unwrap_or("episode")
+}
+
+fn publish_clipboard_text(title: &str, content: &str, tags: &[String]) -> String {
+    let topics = tags
+        .iter()
+        .map(|tag| format!("#{}", tag.trim().trim_start_matches('#')))
+        .filter(|tag| tag.len() > 1)
+        .collect::<Vec<_>>()
+        .join(" ");
+    format!("{}\n\n{}\n\n{}", title.trim(), content.trim(), topics)
+}
+
+fn valid_video_key(video_key: &str) -> bool {
+    let parts = video_key.split('/').collect::<Vec<_>>();
+    parts.len() >= 4
+        && parts[0] == "videos"
+        && !video_key.contains('\\')
+        && !video_key.contains(['?', '#'])
+        && parts.iter().all(|part| !part.is_empty() && *part != "..")
+        && video_key.ends_with(".mp4")
+}
+
+fn redline_checks(
+    title: &str,
+    content: &str,
+    video_key: &str,
+    tags: &[String],
+) -> Vec<PreflightCheck> {
+    let mut checks = Vec::new();
+    let cjk = title
+        .chars()
+        .filter(|c| matches!(c, '\u{4e00}'..='\u{9fff}'))
+        .count();
+    let words = title
+        .split_whitespace()
+        .filter(|w| w.chars().next().is_some_and(|c| c.is_ascii_alphabetic()))
+        .count();
+    let units = cjk + words;
+    checks.push(PreflightCheck {
+        id: "title".into(),
+        label: "标题长度".into(),
+        status: if title.trim().is_empty() || units > 20 {
+            "fail".into()
+        } else {
+            "pass".into()
+        },
+        message: format!("标题 {} 单位（1–20）", units),
+    });
+    let text = format!("{} {}", title, content).to_lowercase();
+    let welfare = [
+        "免费",
+        "限免",
+        "额度",
+        "折扣",
+        "白嫖",
+        "限时",
+        "专属优惠",
+        "福利",
+        "领取",
+        "领额度",
+        "免费领",
+        "降价",
+    ];
+    let found = welfare
+        .iter()
+        .copied()
+        .filter(|w| text.contains(w))
+        .collect::<Vec<_>>();
+    checks.push(PreflightCheck {
+        id: "welfare".into(),
+        label: "福利措辞".into(),
+        status: if found.is_empty() { "pass" } else { "fail" }.into(),
+        message: if found.is_empty() {
+            "无免费/额度/折扣/领取类措辞".into()
+        } else {
+            format!("命中：{}", found.join("、"))
+        },
+    });
+    let actions = [
+        "去用",
+        "注册",
+        "领取",
+        "点击",
+        "下载",
+        "切换",
+        "快去",
+        "来用",
+        "打开链接",
+        "扫码",
+        "教程",
+    ];
+    let found = actions
+        .iter()
+        .copied()
+        .filter(|w| text.contains(w))
+        .collect::<Vec<_>>();
+    checks.push(PreflightCheck {
+        id: "actions".into(),
+        label: "引导动作".into(),
+        status: if found.is_empty() { "pass" } else { "fail" }.into(),
+        message: if found.is_empty() {
+            "无去用/注册/领取/点击/下载/切换等引导".into()
+        } else {
+            format!("命中：{}", found.join("、"))
+        },
+    });
+    let ui_words = [
+        "模型选择器",
+        "活动页",
+        "订单页",
+        "二维码",
+        "产品截图",
+        "界面截图",
+        "logo 截图",
+        "界面 logo",
+    ];
+    let found = ui_words
+        .iter()
+        .copied()
+        .filter(|w| text.contains(w))
+        .collect::<Vec<_>>();
+    checks.push(PreflightCheck {
+        id: "ui".into(),
+        label: "界面描述".into(),
+        status: if found.is_empty() { "pass" } else { "fail" }.into(),
+        message: if found.is_empty() {
+            "文案未提及其他平台界面/logo/二维码；画面仍以 QA 人工验收为准".into()
+        } else {
+            format!("命中：{}", found.join("、"))
+        },
+    });
+    checks.push(PreflightCheck {
+        id: "key".into(),
+        label: "视频来源".into(),
+        status: if valid_video_key(video_key) {
+            "pass"
+        } else {
+            "fail"
+        }
+        .into(),
+        message: if valid_video_key(video_key) {
+            video_key.to_string()
+        } else {
+            "必须是 videos/<模板>/<日期>/[slug/]<变体>.mp4 相对路径".into()
+        },
+    });
+    checks.push(PreflightCheck {
+        id: "channel".into(),
+        label: "渠道红线".into(),
+        status: if video_key.starts_with("videos/ai-news/") {
+            "pass"
+        } else {
+            "fail"
+        }
+        .into(),
+        message: if video_key.starts_with("videos/ai-news/") {
+            "AI 快讯内容，可进入人工发布".into()
+        } else {
+            "渠道活动或非 AI 快讯内容不进小红书".into()
+        },
+    });
+    checks.push(PreflightCheck {
+        id: "tags".into(),
+        label: "话题标签".into(),
+        status: if (3..=5).contains(&tags.len()) && tags.iter().all(|tag| !tag.trim().is_empty()) {
+            "pass"
+        } else {
+            "fail"
+        }
+        .into(),
+        message: format!("{} 个标签（要求 3–5 个非空标签）", tags.len()),
+    });
+    checks
 }
 
 fn run_command(
@@ -2036,8 +2606,8 @@ mod tests {
 #[cfg(test)]
 mod progress_tests {
     use super::{
-        draft_from_markdown, parse_published, read_stream, resolve_image_targets, sanitize_urls,
-        slug_from_doc_name, strip_md_inline,
+        draft_from_markdown, parse_published, publish_clipboard_text, read_stream, redline_checks,
+        resolve_image_targets, sanitize_urls, slug_from_doc_name, strip_md_inline, valid_video_key,
     };
     use std::sync::{Arc, Mutex};
 
@@ -2145,6 +2715,70 @@ mod progress_tests {
         assert_eq!(draft.title, "只有标题的文章");
         assert_eq!(draft.items.len(), 1);
         assert_eq!(draft.items[0].summary, "这是一段足够长的导语说明。");
+    }
+
+    #[test]
+    fn redline_detects_welfare_actions_and_passes_clean_copy() {
+        let bad = redline_checks(
+            "MiniMax 限免五天，快去领取",
+            "限时免费额度，去用并点击下载",
+            "videos/ai-news/2026-12-16/demo/portrait.mp4",
+            &["AI".into()],
+        );
+        assert!(bad.iter().any(|c| c.id == "welfare" && c.status == "fail"));
+        assert!(bad.iter().any(|c| c.id == "actions" && c.status == "fail"));
+        let good = redline_checks(
+            "MiniMax MSA2：解码算子快 8 倍",
+            "MiniMax 公开了 M4 背后的稀疏注意力架构，吞吐提升 8 倍。",
+            "videos/ai-news/2026-12-16/demo/portrait.mp4",
+            &[
+                "AI".into(),
+                "MiniMax".into(),
+                "大模型".into(),
+                "稀疏注意力".into(),
+            ],
+        );
+        assert!(good.iter().all(|c| c.status != "fail"));
+    }
+
+    #[test]
+    fn publish_copy_is_human_readable_and_video_keys_are_safe() {
+        let text = publish_clipboard_text(
+            "DeepSeek V4.1 Flash 发布",
+            "新版强化自主执行。",
+            &["AI".into(), "DeepSeek".into(), "大模型".into()],
+        );
+        assert_eq!(
+            text,
+            "DeepSeek V4.1 Flash 发布\n\n新版强化自主执行。\n\n#AI #DeepSeek #大模型"
+        );
+        assert!(valid_video_key(
+            "videos/ai-news/2026-12-15/deepseek-m1/portrait.mp4"
+        ));
+        assert!(valid_video_key("videos/ai-news/2026-12-08/portrait.mp4"));
+        assert_eq!(
+            super::video_slug("videos/ai-news/2026-12-15/deepseek-m1/portrait.mp4"),
+            "deepseek-m1"
+        );
+        assert_eq!(
+            super::video_slug("videos/ai-news/2026-12-08/portrait.mp4"),
+            ""
+        );
+        assert_eq!(
+            super::video_template("videos/ai-deals/2026-12-02/portrait.mp4"),
+            "ai-deals"
+        );
+        assert!(!valid_video_key("videos/../secret/portrait.mp4"));
+        assert!(!valid_video_key("https://example.com/videos/a/b/c.mp4"));
+        let deals = redline_checks(
+            "某模型能力更新",
+            "官方公布新的模型能力。",
+            "videos/ai-deals/2026-12-16/demo/portrait.mp4",
+            &["AI".into(), "大模型".into(), "人工智能".into()],
+        );
+        assert!(deals
+            .iter()
+            .any(|c| c.id == "channel" && c.status == "fail"));
     }
 
     #[test]
