@@ -1,5 +1,13 @@
 # 变更日志
 
+## v0.8.1
+
+- 修复素材文档名为中文时自动生成的 slug 带中文，渲染阶段被 TTS id 校验拒绝（`TTS id 非法`）的问题
+- Rune Studio 的 slug 只保留 ASCII 字母数字与连字符（如 `MiniMax-Sparse-Attention-2-从硬件第一性原理到超长上下文.md` → `minimax-sparse-attention-2`）；纯中文素材名回退为稳定的 `doc-xxxxxxxx`；手动输入的纯中文 slug 同样回退到素材名生成的安全 slug
+- vid 流水线新增 `safeTtsKey`：对已存在的 Unicode slug 期数也生效，保留 ASCII 前缀并追加 FNV-1a 哈希，配音目录与 TTS 片段 id 同步安全化，避免中文文章共用/覆盖缓存
+- 测试：Rune Studio 11 个单元测试通过；vid 新增 `tts.test.ts`，7 个 Node 测试通过
+- 实测：直接用截图里已存在的 `ai-news-2026-12-15-minimax-sparse-attention-2-从硬件第一性原理到超长上下.json` 运行 `pnpm pipe news --voice --tts=http`，配音 3/3 成功，组装 902 帧 / 30.1s；CUA 验证新建期选中 MiniMax 文档后自动 slug 为 `minimax-sparse-attention-2`
+
 ## v0.8.0
 
 - 新建期不再手填标题：表单改为「关联素材」必选，从已导入的文档中点选一篇文章开始创作

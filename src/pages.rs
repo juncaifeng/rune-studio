@@ -504,7 +504,7 @@ fn new_episode_form(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
                 .child(
                     TextInput::new(&s.new_slug)
                         .width(Some(160.0))
-                        .placeholder("slug（默认取素材名）")
+                        .placeholder("slug（ASCII，默认取素材名）")
                         .on_edit(|s: &mut State| &mut s.new_slug)
                         .build(k),
                 )

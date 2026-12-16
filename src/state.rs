@@ -418,7 +418,7 @@ impl State {
                     self.new_date = rune::TextEdit::new(date.clone());
                 }
                 if self.new_slug.text.trim().is_empty() {
-                    self.new_slug = rune::TextEdit::new(slug_from_doc_name(&doc.name));
+                    self.new_slug = rune::TextEdit::new(episode_slug_for_doc(&doc.name));
                 }
                 self.new_material = Some(index);
                 self.new_material_title = draft.title.clone();
@@ -445,7 +445,16 @@ impl State {
 
     pub fn create_episode(&mut self) {
         let date = self.new_date.text.trim().to_string();
-        let mut slug = self.new_slug.text.trim().replace(' ', "-");
+        let mut slug = {
+            let raw = self.new_slug.text.trim().replace(' ', "-");
+            let safe = slug_from_doc_name(&format!("{}.md", raw));
+            if safe.is_empty() && !raw.is_empty() {
+                // 手动输入了纯中文 slug 时回退到素材名生成的安全 slug
+                String::new()
+            } else {
+                safe
+            }
+        };
         if date.is_empty() {
             self.status = "日期必填".to_string();
             return;
@@ -472,7 +481,7 @@ impl State {
         };
         let draft = draft_from_markdown(&markdown, &doc.name);
         if slug.is_empty() {
-            slug = slug_from_doc_name(&doc.name);
+            slug = episode_slug_for_doc(&doc.name);
         }
         let stem = if slug.is_empty() {
             format!("ai-news-{}", date)
@@ -526,14 +535,7 @@ impl State {
             return;
         }
         let date = draft.date.clone().unwrap_or_else(today_in_shanghai);
-        let base_slug = {
-            let s = slug_from_doc_name(&doc.name);
-            if s.is_empty() {
-                format!("doc-{}", date.replace('-', ""))
-            } else {
-                s
-            }
-        };
+        let base_slug = episode_slug_for_doc(&doc.name);
         let data_dir = self.root.join("data");
         if let Err(e) = fs::create_dir_all(&data_dir) {
             self.status = format!("创建目录失败：{}", e);
@@ -1274,13 +1276,14 @@ fn clean_heading(text: &str) -> String {
     strip_md_inline(text).trim().to_string()
 }
 
+/// 只保留 ASCII 字母数字与连字符：slug 会进入 TTS 片段 id、props 与成片文件名，必须 URL/文件系统安全。
 pub fn slug_from_doc_name(name: &str) -> String {
     let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name);
     let mut out = String::new();
     let mut dash = false;
-    for c in stem.chars().flat_map(|c| c.to_lowercase()) {
-        if c.is_alphanumeric() {
-            out.push(c);
+    for c in stem.chars() {
+        if c.is_ascii_alphanumeric() {
+            out.push(c.to_ascii_lowercase());
             dash = false;
         } else if !dash && !out.is_empty() {
             out.push('-');
@@ -1288,6 +1291,21 @@ pub fn slug_from_doc_name(name: &str) -> String {
         }
     }
     out.trim_matches('-').to_string()
+}
+
+/// 素材名里没有任何 ASCII 时，用原名的 FNV-1a 哈希生成稳定的 doc-xxxxxxxx，避免空 slug 或冲突。
+pub fn episode_slug_for_doc(name: &str) -> String {
+    let base = slug_from_doc_name(name);
+    if !base.is_empty() {
+        return base;
+    }
+    let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name);
+    let mut hash: u32 = 2_166_136_261;
+    for b in stem.as_bytes() {
+        hash ^= u32::from(*b);
+        hash = hash.wrapping_mul(16_777_619);
+    }
+    format!("doc-{:08x}", hash)
 }
 
 /// 从导入的文章 Markdown 生成可继续编辑的脚本草稿：标题、摘要与 H2 章节条目。
@@ -1893,6 +1911,13 @@ mod progress_tests {
         assert!(draft.items[0].summary.contains("整体性能"));
         assert_eq!(draft.items[1].headline, "代理操作电脑，执行复杂任务");
         assert_eq!(slug_from_doc_name("news261214.md"), "news261214");
+        assert_eq!(
+            slug_from_doc_name("MiniMax-Sparse-Attention-2-从硬件第一性原理到超长上下文.md"),
+            "minimax-sparse-attention-2"
+        );
+        let fallback = super::episode_slug_for_doc("全中文标题.md");
+        assert!(fallback.starts_with("doc-") && fallback.len() == 12);
+        assert_eq!(fallback, super::episode_slug_for_doc("全中文标题.md"));
         assert_eq!(strip_md_inline("[打开 **Markdown**](/x)"), "打开 Markdown");
     }
 
