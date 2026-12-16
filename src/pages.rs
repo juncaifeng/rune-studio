@@ -309,6 +309,11 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
                         .build(k),
                 ),
         )
+        .child(if s.new_open {
+            el().h(0.0)
+        } else {
+            preflight_panel(s, t, dark)
+        })
         .child(el().w_full().h(1.0).fill(t.control_off))
         .child(if s.new_open {
             new_episode_form(s, t, k, dark)
@@ -396,10 +401,87 @@ fn render_button(s: &State, t: &Theme, k: &Kit) -> El {
             .center()
             .child(text("渲染中…").font(type_::LABEL).color(t.text_secondary))
     } else {
-        Button::new("渲染并上传")
-            .on_press(|s: &mut State| s.start_render())
-            .build(k)
+        let ready = s.render_ready();
+        Button::new(if ready {
+            "渲染并上传"
+        } else {
+            "准备未齐"
+        })
+        .disabled(!ready)
+        .on_press(|s: &mut State| s.start_render())
+        .build(k)
     }
+}
+
+fn status_color(status: &str, dark: bool, t: &Theme) -> rune::Color {
+    match status {
+        "pass" => published_color(dark),
+        "warn" => rune::color::hex("#DF7B0C").unwrap_or(t.text_secondary),
+        "fail" => rune::color::hex("#C0442F").unwrap_or(t.text_secondary),
+        _ => t.text_secondary,
+    }
+}
+
+fn preflight_panel(s: &State, t: &Theme, dark: bool) -> El {
+    let ready = s.render_ready();
+    let issue = s.preflight_first_issue();
+    let (badge, badge_color) = if ready {
+        ("完整，可渲染", published_color(dark))
+    } else {
+        ("准备未齐", status_color("fail", dark, t))
+    };
+    let mut checks_row = row().w_full().gap(14.0);
+    if let Some(report) = &s.preflight {
+        for c in &report.checks {
+            let color = status_color(c.status.as_str(), dark, t);
+            let mark = match c.status.as_str() {
+                "pass" => "✓",
+                "warn" => "!",
+                "fail" => "×",
+                _ => "·",
+            };
+            checks_row = checks_row.child(
+                row()
+                    .gap(4.0)
+                    .child(text(mark).font(type_::LABEL).color(color))
+                    .child(text(c.label.as_str()).font(type_::LABEL).color(color)),
+            );
+        }
+    }
+    col()
+        .w_full()
+        .padding(12.0)
+        .gap(6.0)
+        .radius(8.0)
+        .fill(t.card)
+        .border(1.0, t.control_off)
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    text("渲染前准备")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary)
+                        .grow(1.0),
+                )
+                .child(text(badge).font(type_::LABEL).color(badge_color)),
+        )
+        .child(checks_row)
+        .child(if let Some(issue) = issue {
+            text(issue)
+                .font(type_::LABEL)
+                .color(status_color("fail", dark, t))
+                .wrap()
+        } else if ready {
+            text("全部检查通过，可以开始渲染")
+                .font(type_::LABEL)
+                .color(t.text_secondary)
+        } else {
+            text("暂无检查结果")
+                .font(type_::LABEL)
+                .color(t.text_secondary)
+        })
 }
 
 fn progress_bar(s: &State, t: &Theme) -> El {

@@ -1,5 +1,13 @@
 # 变更日志
 
+## v0.9.0
+
+- 新增「渲染前准备」完整性门禁：期数详情展示脚本与口播、标题评分、背景与插图、时长预算、版式验收五项检查及失败原因，未齐时主按钮变「准备未齐」并禁用
+- 与 agent 创作流程共用 `scripts/episode-preflight.mjs`（vid 仓库）：校验脚本字段、SELECTED 标题一致、背景/插图与 credits（sha256）、时长估算、QA 记录；`start_render` 在 ready=false 时直接拒绝
+- 标准 skill `vid-episode-production`：SKILL.md + references/preflight-contract.md + scripts/write-qa-record.mjs，任何 agent 按同一流程完成选题/写稿/标题/素材/抽帧验收，再交由 Rune Studio 渲染
+- 单元测试增至 12 个（预检 JSON 契约解析）
+- CUA 验证：`2026-12-16 · minimax-msa2` 五项全过显示「完整，可渲染」且按钮可用；`2026-12-14 · m4-cost` 缺 credits 与 QA 记录显示「准备未齐」，按钮禁用且不会启动渲染
+
 ## v0.8.1
 
 - 修复素材文档名为中文时自动生成的 slug 带中文，渲染阶段被 TTS id 校验拒绝（`TTS id 非法`）的问题

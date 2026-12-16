@@ -86,6 +86,19 @@ pub enum Task {
     Ingest,
 }
 
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct PreflightCheck {
+    pub label: String,
+    pub status: String,
+    pub message: String,
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct PreflightReport {
+    pub ready: bool,
+    pub checks: Vec<PreflightCheck>,
+}
+
 pub struct DocImages {
     pub map: HashMap<String, rune::Image>,
     pub total: usize,
@@ -135,6 +148,8 @@ pub struct State {
     pub docs: Vec<DocItem>,
     pub selected_doc: Option<usize>,
     pub doc_text: String,
+    pub preflight: Option<PreflightReport>,
+    pub preflight_error: String,
     pub doc_images: Arc<Mutex<DocImages>>,
     doc_img_shown: (usize, usize, usize, usize, usize),
     doc_gen: Arc<AtomicU64>,
@@ -180,6 +195,8 @@ impl State {
             docs: Vec::new(),
             selected_doc: None,
             doc_text: String::new(),
+            preflight: None,
+            preflight_error: String::new(),
             doc_images: Arc::new(Mutex::new(DocImages {
                 map: HashMap::new(),
                 total: 0,
@@ -210,6 +227,7 @@ impl State {
                     };
                 }
                 self.status = format!("{} 期 · {}", self.episodes.len(), self.root.display());
+                self.refresh_preflight();
             }
             Page::Videos => match fetch_videos() {
                 Ok(v) => {
@@ -245,6 +263,7 @@ impl State {
 
     pub fn select(&mut self, index: usize) {
         self.selected = Some(index);
+        self.refresh_preflight();
     }
 
     pub fn select_video(&mut self, index: usize) {
@@ -331,6 +350,66 @@ impl State {
                 }
             }
         });
+    }
+
+    pub fn render_ready(&self) -> bool {
+        self.preflight.as_ref().is_some_and(|p| p.ready)
+    }
+
+    pub fn preflight_first_issue(&self) -> Option<String> {
+        if !self.preflight_error.is_empty() {
+            return Some(self.preflight_error.clone());
+        }
+        self.preflight.as_ref().and_then(|report| {
+            report
+                .checks
+                .iter()
+                .find(|c| c.status == "fail")
+                .or_else(|| report.checks.iter().find(|c| c.status == "warn"))
+                .map(|c| format!("{}：{}", c.label, c.message))
+        })
+    }
+
+    /// 运行共享的 Node 预检脚本，确保与 agent skill 使用同一套完整性规则。
+    pub fn refresh_preflight(&mut self) {
+        let Some(ep) = self.selected_episode() else {
+            self.preflight = None;
+            self.preflight_error.clear();
+            return;
+        };
+        let script = ep.script.clone();
+        let root = self.root.clone();
+        let result = Command::new("node")
+            .current_dir(&root)
+            .arg("scripts/episode-preflight.mjs")
+            .arg("--script")
+            .arg(&script)
+            .arg("--root")
+            .arg(&root)
+            .output();
+        match result {
+            Ok(out) => {
+                let text = String::from_utf8_lossy(&out.stdout);
+                match serde_json::from_str::<PreflightReport>(text.trim()) {
+                    Ok(report) => {
+                        self.preflight = Some(report);
+                        self.preflight_error.clear();
+                    }
+                    Err(e) => {
+                        self.preflight = None;
+                        self.preflight_error = format!(
+                            "预检输出解析失败：{} {}",
+                            e,
+                            text.chars().take(180).collect::<String>()
+                        );
+                    }
+                }
+            }
+            Err(e) => {
+                self.preflight = None;
+                self.preflight_error = format!("无法运行渲染前预检：{}", e);
+            }
+        }
     }
 
     pub fn selected_episode(&self) -> Option<&Episode> {
@@ -624,6 +703,13 @@ impl State {
             self.status = "先选一期".to_string();
             return;
         };
+        if !self.render_ready() {
+            self.status = match self.preflight_first_issue() {
+                Some(issue) => format!("渲染前检查未通过：{}", issue),
+                None => "还没有渲染前检查结果，请先刷新或重新选择期数".to_string(),
+            };
+            return;
+        }
         let script_rel = ep
             .script
             .strip_prefix(&self.root)
@@ -1928,6 +2014,16 @@ mod progress_tests {
         assert_eq!(draft.title, "只有标题的文章");
         assert_eq!(draft.items.len(), 1);
         assert_eq!(draft.items[0].summary, "这是一段足够长的导语说明。");
+    }
+
+    #[test]
+    fn preflight_report_parses_node_shape() {
+        let report: super::PreflightReport = serde_json::from_str(
+            r#"{"ready":false,"script":"ai-news-test","checks":[{"id":"layout","label":"版式验收","status":"fail","message":"缺 QA"}]}"#,
+        )
+        .unwrap();
+        assert!(!report.ready);
+        assert_eq!(report.checks[0].status, "fail");
     }
 
     #[test]
