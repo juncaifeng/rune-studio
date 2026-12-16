@@ -35,6 +35,7 @@ fn sidebar(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
         ("期数", Page::Episodes),
         ("成片库", Page::Videos),
         ("文档", Page::Docs),
+        ("创作", Page::Agent),
     ] {
         let active = s.page == page;
         let cell = col()
@@ -125,6 +126,24 @@ fn sidebar(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
                 );
             }
         }
+        Page::Agent => {
+            for (i, task) in s.agent_shown.iter().enumerate() {
+                if !q.is_empty()
+                    && !(task.title.to_lowercase().contains(&q)
+                        || task.material_name.to_lowercase().contains(&q))
+                {
+                    continue;
+                }
+                shown += 1;
+                let active = s.selected_agent == Some(i);
+                let sub = format!("{} · {}", task.material_name, agent_stage_text(&task.stage));
+                let sub_color = agent_stage_color(&task.stage, dark, t);
+                list = list.child(
+                    list_row(task.title.as_str(), sub.as_str(), active, t, sub_color)
+                        .on_press(move |s: &mut State| s.select_agent(i)),
+                );
+            }
+        }
     }
 
     if shown == 0 && !q.is_empty() {
@@ -197,6 +216,7 @@ fn detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
         Page::Episodes => episode_detail(s, t, k, dark),
         Page::Videos => video_detail(s, t, k),
         Page::Docs => docs_detail(s, t, k),
+        Page::Agent => agent_detail(s, t, k, dark),
     }
 }
 
@@ -596,6 +616,19 @@ fn new_episode_form(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
                         .build(k),
                 )
                 .child(
+                    Button::new("用 Agent 完成创作")
+                        .on_press(|s: &mut State| {
+                            let doc = s.new_material.and_then(|i| s.new_docs.get(i).cloned());
+                            if let Some(doc) = doc {
+                                s.new_open = false;
+                                s.start_agent_for_doc(doc);
+                            } else {
+                                s.status = "请先选择素材".to_string();
+                            }
+                        })
+                        .build(k),
+                )
+                .child(
                     Button::new("刷新素材")
                         .on_press(|s: &mut State| s.reload_new_materials())
                         .build(k),
@@ -809,6 +842,406 @@ fn info_card(title: &str, t: &Theme, pairs: Vec<(String, String)>) -> El {
     body
 }
 
+fn agent_stage_text(stage: &crate::agent::AgentStage) -> &'static str {
+    match stage {
+        crate::agent::AgentStage::Facts => "进行中 · 事实清单",
+        crate::agent::AgentStage::ReviewFacts => "待审核① · 脚本标题",
+        crate::agent::AgentStage::AssetsQa => "进行中 · 素材与 QA",
+        crate::agent::AgentStage::ReviewQa => "待审核② · 版式验收",
+        crate::agent::AgentStage::Ready => "ready=true · 可渲染",
+        crate::agent::AgentStage::Failed => "预检失败 · 待补齐",
+        crate::agent::AgentStage::Stopped => "已停止",
+    }
+}
+
+fn agent_stage_color(stage: &crate::agent::AgentStage, dark: bool, t: &Theme) -> rune::Color {
+    match stage {
+        crate::agent::AgentStage::Ready => published_color(dark),
+        crate::agent::AgentStage::Failed => status_color("fail", dark, t),
+        crate::agent::AgentStage::ReviewFacts | crate::agent::AgentStage::ReviewQa => {
+            status_color("warn", dark, t)
+        }
+        _ => t.text_secondary,
+    }
+}
+
+fn step_state(task: &crate::agent::AgentTask, index: u8) -> &'static str {
+    use crate::agent::AgentStage;
+    match task.stage {
+        AgentStage::Facts => {
+            if index == 0 {
+                "running"
+            } else {
+                "queued"
+            }
+        }
+        AgentStage::ReviewFacts => {
+            if index == 0 {
+                "done"
+            } else if index == 1 {
+                "review"
+            } else {
+                "queued"
+            }
+        }
+        AgentStage::AssetsQa => {
+            if index < 2 {
+                "done"
+            } else if index == 2 {
+                "running"
+            } else {
+                "queued"
+            }
+        }
+        AgentStage::ReviewQa => {
+            if index < 3 {
+                "done"
+            } else if index == 3 {
+                "review"
+            } else {
+                "queued"
+            }
+        }
+        AgentStage::Ready => "done",
+        AgentStage::Failed => {
+            if index == task.failed_step {
+                "fail"
+            } else if index < task.failed_step {
+                "done"
+            } else {
+                "queued"
+            }
+        }
+        AgentStage::Stopped => "queued",
+    }
+}
+
+fn step_color(status: &str, dark: bool, t: &Theme) -> rune::Color {
+    match status {
+        "done" => published_color(dark),
+        "running" => tok::accent(0, dark),
+        "review" => status_color("warn", dark, t),
+        "fail" => status_color("fail", dark, t),
+        _ => t.text_secondary,
+    }
+}
+
+fn agent_steps(task: &crate::agent::AgentTask, t: &Theme, dark: bool) -> El {
+    let labels = [
+        "01 · 读原文与事实清单",
+        "02 · 脚本与标题",
+        "03 · 素材与 credits",
+        "04 · 抽帧与版式 QA",
+        "05 · 预检与渲染",
+    ];
+    let subs = [
+        "事实与数字出处，形成 facts.md",
+        "完整脚本 + 候选 + SELECTED",
+        "背景、插图、sha256 与许可",
+        "抽封面/条目/结尾，写 QA 记录",
+        "ready=true 后才允许渲染",
+    ];
+    let mut list = col().w(390.0).gap(8.0);
+    for (i, (label, sub)) in labels.iter().zip(subs.iter()).enumerate() {
+        let index = i as u8;
+        let status = step_state(task, index);
+        let color = step_color(status, dark, t);
+        let mark = match status {
+            "done" => "✓",
+            "running" => "●",
+            "review" => "!",
+            "fail" => "×",
+            _ => "○",
+        };
+        list = list.child(
+            row()
+                .w_full()
+                .h(56.0)
+                .px(10.0)
+                .gap(10.0)
+                .radius(8.0)
+                .fill(if status == "review" {
+                    status_soft("warn", dark, t)
+                } else if status == "running" {
+                    status_soft("accent", dark, t)
+                } else if status == "fail" {
+                    status_soft("fail", dark, t)
+                } else {
+                    t.card
+                })
+                .border(1.0, t.control_off)
+                .center_y()
+                .child(text(mark).font(type_::BODY).color(color).w(18.0))
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(3.0)
+                        .child(text(*label).font(type_::LABEL).color(color))
+                        .child(
+                            text(*sub)
+                                .font(type_::LABEL)
+                                .color(t.text_secondary)
+                                .truncate(),
+                        ),
+                ),
+        );
+    }
+    list
+}
+
+fn status_soft(status: &str, dark: bool, t: &Theme) -> rune::Color {
+    match status {
+        "warn" => {
+            rune::color::hex(if dark { "#3D2B14" } else { "#FDF1E3" }).unwrap_or(t.control_off)
+        }
+        "fail" => {
+            rune::color::hex(if dark { "#3D1D1B" } else { "#FCE9E7" }).unwrap_or(t.control_off)
+        }
+        "accent" => {
+            rune::color::hex(if dark { "#1B3048" } else { "#E8F1FD" }).unwrap_or(t.control_off)
+        }
+        _ => t.control_off,
+    }
+}
+
+fn agent_preview(task: &crate::agent::AgentTask, t: &Theme, dark: bool) -> El {
+    let mut card = col()
+        .grow(1.0)
+        .h_full()
+        .min_h(0.0)
+        .padding(16.0)
+        .gap(12.0)
+        .radius(12.0)
+        .fill(t.card)
+        .border(1.0, t.control_off)
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    text("产物预览 · 脚本")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary)
+                        .grow(1.0),
+                )
+                .child(
+                    text(agent_stage_text(&task.stage))
+                        .font(type_::LABEL)
+                        .color(agent_stage_color(&task.stage, dark, t)),
+                ),
+        );
+    if task.script.is_empty() {
+        card = card.child(
+            text("等待 Agent 写入脚本…")
+                .font(type_::BODY)
+                .color(t.text_secondary),
+        );
+    } else if let Ok(text_body) = std::fs::read_to_string(&task.script) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text_body) {
+            let title = v
+                .get("intro")
+                .and_then(|i| i.get("title"))
+                .and_then(|x| x.as_str())
+                .unwrap_or("未命名");
+            let subtitle = v
+                .get("intro")
+                .and_then(|i| i.get("subtitle"))
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            card = card
+                .child(text(title).font(type_::TITLE).color(t.text).wrap())
+                .child(
+                    text(subtitle)
+                        .font(type_::LABEL)
+                        .color(t.text_secondary)
+                        .wrap(),
+                );
+            if let Some(items) = v.get("items").and_then(|i| i.as_array()) {
+                for (i, item) in items.iter().take(4).enumerate() {
+                    let headline = item.get("headline").and_then(|x| x.as_str()).unwrap_or("");
+                    let summary = item.get("summary").and_then(|x| x.as_str()).unwrap_or("");
+                    card = card.child(
+                        col()
+                            .w_full()
+                            .padding(10.0)
+                            .gap(4.0)
+                            .radius(8.0)
+                            .fill(t.bg)
+                            .child(
+                                text(format!("0{}  {}", i + 1, headline).as_str())
+                                    .font(type_::LABEL)
+                                    .color(t.text)
+                                    .truncate(),
+                            )
+                            .child(
+                                text(summary)
+                                    .font(type_::LABEL)
+                                    .color(t.text_secondary)
+                                    .wrap(),
+                            ),
+                    );
+                }
+            }
+        }
+    }
+    if !task.error.is_empty() {
+        card = card.child(
+            col()
+                .w_full()
+                .padding(10.0)
+                .radius(8.0)
+                .fill(status_soft("fail", dark, t))
+                .child(
+                    text("失败原因")
+                        .font(type_::LABEL)
+                        .color(status_color("fail", dark, t)),
+                )
+                .child(
+                    text(task.error.as_str())
+                        .font(type_::LABEL)
+                        .color(t.text_secondary)
+                        .wrap(),
+                ),
+        );
+    } else if let Some(last) = task.log.last() {
+        card = card.child(
+            text(last.as_str())
+                .font(type_::LABEL)
+                .color(t.text_secondary)
+                .wrap(),
+        );
+    }
+    card
+}
+
+fn agent_actions(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
+    let Some(task) = s.selected_agent_task() else {
+        return el().h(0.0);
+    };
+    let mut actions = row().w_full().gap(8.0).center_y();
+    let stop = Button::new("停止")
+        .on_press(|s: &mut State| s.stop_agent())
+        .build(k);
+    actions = actions.child(stop);
+    match task.stage {
+        crate::agent::AgentStage::Facts | crate::agent::AgentStage::AssetsQa => {
+            actions = actions.child(Button::new("等待本步完成").disabled(true).build(k));
+        }
+        crate::agent::AgentStage::ReviewFacts => {
+            actions = actions.child(
+                Button::new("采用并继续")
+                    .on_press(|s: &mut State| s.continue_agent())
+                    .build(k),
+            );
+        }
+        crate::agent::AgentStage::ReviewQa => {
+            actions = actions.child(
+                Button::new("验收通过并继续")
+                    .on_press(|s: &mut State| s.continue_agent())
+                    .build(k),
+            );
+        }
+        crate::agent::AgentStage::Failed => {
+            actions = actions.child(
+                Button::new("让 Agent 补齐")
+                    .on_press(|s: &mut State| s.continue_agent())
+                    .build(k),
+            );
+        }
+        crate::agent::AgentStage::Ready => {
+            actions = actions.child(
+                Button::new("去渲染")
+                    .on_press(|s: &mut State| s.continue_agent())
+                    .build(k),
+            );
+        }
+        crate::agent::AgentStage::Stopped => {
+            actions = actions.child(
+                Button::new("重新创作")
+                    .on_press(|s: &mut State| {
+                        let doc = crate::state::DocItem {
+                            key: s
+                                .selected_agent_task()
+                                .map(|task| task.material_key.clone())
+                                .unwrap_or_default(),
+                            name: s
+                                .selected_agent_task()
+                                .map(|task| task.material_name.clone())
+                                .unwrap_or_default(),
+                            size: 0,
+                            updated_at: String::new(),
+                        };
+                        s.start_agent_for_doc(doc);
+                    })
+                    .build(k),
+            );
+        }
+    }
+    if !task.script.is_empty() {
+        let script = task.script.clone();
+        actions = actions.child(
+            Button::new("查看脚本")
+                .on_press(move |s: &mut State| s.open_agent_script(script.clone()))
+                .build(k),
+        );
+    }
+    let _ = dark;
+    let _ = t;
+    actions
+}
+
+fn agent_detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
+    let Some(task) = s.selected_agent_task() else {
+        return empty(
+            t,
+            "还没有 Agent 创作任务",
+            "在文档页选一篇文章，点「Agent 创作」开始",
+        );
+    };
+    col()
+        .grow(1.0)
+        .h_full()
+        .min_h(0.0)
+        .padding(24.0)
+        .gap(12.0)
+        .fill(t.bg)
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    text(task.title.as_str())
+                        .font(type_::TITLE)
+                        .color(t.text)
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .truncate(),
+                )
+                .child(
+                    text(agent_stage_text(&task.stage))
+                        .font(type_::LABEL)
+                        .color(agent_stage_color(&task.stage, dark, t)),
+                ),
+        )
+        .child(
+            text("OpenCode · 只允许写 data/ · public/ · out/")
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        )
+        .child(el().w_full().h(1.0).fill(t.control_off))
+        .child(
+            row()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .gap(16.0)
+                .child(agent_steps(task, t, dark))
+                .child(agent_preview(task, t, dark)),
+        )
+        .child(agent_actions(s, t, k, dark))
+}
+
 fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
     let Some(d) = s.selected_doc_item() else {
         return empty(
@@ -862,6 +1295,11 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .grow(1.0)
                         .min_w(0.0)
                         .truncate(),
+                )
+                .child(
+                    Button::new("Agent 创作")
+                        .on_press(|s: &mut State| s.start_agent_from_selected_doc())
+                        .build(k),
                 )
                 .child(
                     Button::new("开始创作")

@@ -1,5 +1,15 @@
 # 变更日志
 
+## v0.10.0
+
+- 新增「Agent 创作」工作台：文档页「Agent 创作」或新建期「用 Agent 完成创作」进入任务，左侧任务列表、中间五步状态、右侧真实脚本预览
+- OpenCode 接入（opencode-api GitHub rev）：session_create → session_prompt → 订阅 /api/event，等 SessionIdle 后推进；支持 OPENCODE_BASE_URL / OPENCODE_SERVER_PASSWORD
+- 两次人工审核：事实/脚本/标题完成后停在「采用并继续」，素材与 QA 完成后停在「验收通过并继续」；通过后才跑 episode-preflight
+- 预检失败只补失败项：让 Agent 补齐 → 重新预检；支持停止任务、重试本步、重新创作、查看脚本、去渲染
+- 任务持久化到 data/agent-runs/*.json，可重启恢复；异步线程不阻塞 UI
+- 单元测试增至 14 个（Agent 任务状态与预检 issue）
+- 验证：用本地 mock OpenCode server 跑通「启动 → 审核① → 审核② → ready=true」并截图（v10-agent-review-facts / v10-agent-review-qa / v10-agent-ready）；停 server 后显示明确连接失败与「让 Agent 补齐」（v10-agent-offline-error）。mock 仅用于协议与状态机验证，不冒充真实模型生成。
+
 ## v0.9.0
 
 - 新增「渲染前准备」完整性门禁：期数详情展示脚本与口播、标题评分、背景与插图、时长预算、版式验收五项检查及失败原因，未齐时主按钮变「准备未齐」并禁用

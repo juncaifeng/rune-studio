@@ -3,7 +3,7 @@ resolver = "2"
 
 [package]
 name = "rune-studio"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2021"
 license = "MIT"
 publish = false
@@ -13,8 +13,12 @@ dirs = "5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking"] }
+url = "=2.5.7"
 rune = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d834013d78a833730dde8", features = ["native-file-dialog"] }
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d834013d78a833730dde8", features = ["markdown"] }
+opencode-api = { git = "https://github.com/anomalyco/opencode.git", rev = "35325b320f226dede3020f3ebe1d795d4640d2d0" }
+futures-util = "0.3"
+tokio = { version = "1", features = ["macros", "rt", "time"] }
 
 [patch.crates-io]
 winit = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d834013d78a833730dde8" }

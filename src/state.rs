@@ -76,6 +76,7 @@ pub enum Page {
     Episodes,
     Videos,
     Docs,
+    Agent,
 }
 
 pub type Waker = Arc<dyn Fn() + Send + Sync>;
@@ -153,6 +154,9 @@ pub struct State {
     pub doc_images: Arc<Mutex<DocImages>>,
     doc_img_shown: (usize, usize, usize, usize, usize),
     doc_gen: Arc<AtomicU64>,
+    pub agent_tasks: Arc<Mutex<Vec<crate::agent::AgentTask>>>,
+    pub agent_shown: Vec<crate::agent::AgentTask>,
+    pub selected_agent: Option<usize>,
 }
 
 impl State {
@@ -160,6 +164,13 @@ impl State {
         let root = std::env::var("RUNE_STUDIO_ROOT")
             .map(PathBuf::from)
             .unwrap_or_else(|_| PathBuf::from(r"E:\git\vid"));
+        let agent_tasks = crate::agent::load_agent_runs(&root);
+        let agent_shown = agent_tasks.clone();
+        let selected_agent = if agent_shown.is_empty() {
+            None
+        } else {
+            Some(0)
+        };
         let mut state = Self {
             root,
             page: Page::Episodes,
@@ -205,6 +216,9 @@ impl State {
             })),
             doc_img_shown: (0, 0, 0, 0, 0),
             doc_gen: Arc::new(AtomicU64::new(0)),
+            agent_tasks: Arc::new(Mutex::new(agent_tasks)),
+            agent_shown,
+            selected_agent,
         };
         state.reload();
         state
@@ -258,6 +272,20 @@ impl State {
                 }
                 Err(e) => self.status = format!("文档加载失败：{}", e),
             },
+            Page::Agent => {
+                self.poll_agent();
+                if self
+                    .selected_agent
+                    .is_none_or(|i| i >= self.agent_shown.len())
+                {
+                    self.selected_agent = if self.agent_shown.is_empty() {
+                        None
+                    } else {
+                        Some(0)
+                    };
+                }
+                self.status = format!("{} 个创作任务", self.agent_shown.len());
+            }
         }
     }
 
@@ -409,6 +437,109 @@ impl State {
                 self.preflight = None;
                 self.preflight_error = format!("无法运行渲染前预检：{}", e);
             }
+        }
+    }
+
+    pub fn poll_agent(&mut self) -> bool {
+        let snapshot = self
+            .agent_tasks
+            .lock()
+            .map(|tasks| tasks.clone())
+            .unwrap_or_default();
+        if snapshot != self.agent_shown {
+            self.agent_shown = snapshot;
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn selected_agent_task(&self) -> Option<&crate::agent::AgentTask> {
+        self.selected_agent.and_then(|i| self.agent_shown.get(i))
+    }
+
+    pub fn select_agent(&mut self, index: usize) {
+        self.selected_agent = Some(index);
+    }
+
+    pub fn start_agent_from_selected_doc(&mut self) {
+        let Some(doc) = self.selected_doc_item().cloned() else {
+            self.status = "先选一篇文档".to_string();
+            return;
+        };
+        self.start_agent_for_doc(doc);
+    }
+
+    pub fn start_agent_for_doc(&mut self, doc: DocItem) {
+        let id = crate::agent::start_agent_task(
+            self.agent_tasks.clone(),
+            self.root.clone(),
+            doc,
+            self.waker.clone(),
+        );
+        self.page = Page::Agent;
+        self.poll_agent();
+        self.selected_agent = self.agent_shown.iter().position(|t| t.id == id);
+        self.status = "Agent 创作已启动".to_string();
+    }
+
+    pub fn continue_agent(&mut self) {
+        let Some(task) = self.selected_agent_task().cloned() else {
+            return;
+        };
+        match task.stage {
+            crate::agent::AgentStage::ReviewFacts => crate::agent::continue_review(
+                self.agent_tasks.clone(),
+                self.root.clone(),
+                task.id,
+                self.waker.clone(),
+            ),
+            crate::agent::AgentStage::ReviewQa => {
+                crate::agent::finish_review(
+                    self.agent_tasks.clone(),
+                    self.root.clone(),
+                    task.id,
+                    self.waker.clone(),
+                );
+            }
+            crate::agent::AgentStage::Failed => crate::agent::repair_task(
+                self.agent_tasks.clone(),
+                self.root.clone(),
+                task.id,
+                self.waker.clone(),
+            ),
+            crate::agent::AgentStage::Ready => self.open_agent_script(task.script),
+            _ => {}
+        }
+    }
+
+    pub fn stop_agent(&mut self) {
+        let Some(task) = self.selected_agent_task().cloned() else {
+            return;
+        };
+        crate::agent::stop_task(
+            self.agent_tasks.clone(),
+            self.root.clone(),
+            task.id,
+            self.waker.clone(),
+        );
+    }
+
+    pub fn open_agent_script(&mut self, script: String) {
+        if script.is_empty() {
+            self.status = "还没有可打开的脚本".to_string();
+            return;
+        }
+        self.page = Page::Episodes;
+        self.reload();
+        let normalized = script.replace('\\', "/");
+        if let Some(i) = self
+            .episodes
+            .iter()
+            .position(|e| e.script.to_string_lossy().replace('\\', "/") == normalized)
+        {
+            self.selected = Some(i);
+            self.refresh_preflight();
         }
     }
 
@@ -764,7 +895,7 @@ impl State {
 
     /// 每帧被 poll 调用：同步日志、检查后台任务是否结束。
     pub fn poll_render(&mut self) -> bool {
-        let mut changed = false;
+        let mut changed = self.poll_agent();
         // 后台上传完成：先刷新文档列表，再保留上传结果提示
         let upload_done = self
             .upload_result

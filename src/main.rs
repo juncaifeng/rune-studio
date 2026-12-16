@@ -1,6 +1,7 @@
 //! Rune Studio：AI 快讯视频流水线的桌面 UI。
 #![forbid(unsafe_code)]
 
+mod agent;
 mod pages;
 mod state;
 
