@@ -18,7 +18,13 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .fill(t.bg)
         .child(sidebar(s, &t, &k, dark))
         .child(el().w(1.0).h_full().fill(t.control_off))
-        .child(col().grow(1.0).h_full().min_h(0.0).child(detail(s, &t, &k)));
+        .child(
+            col()
+                .grow(1.0)
+                .h_full()
+                .min_h(0.0)
+                .child(detail(s, &t, &k, dark)),
+        );
 
     root(body, Vec::new())
 }
@@ -186,15 +192,15 @@ fn list_row(title: &str, sub: &str, active: bool, t: &Theme, sub_color: rune::Co
         )
 }
 
-fn detail(s: &State, t: &Theme, k: &Kit) -> El {
+fn detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
     match s.page {
-        Page::Episodes => episode_detail(s, t, k),
+        Page::Episodes => episode_detail(s, t, k, dark),
         Page::Videos => video_detail(s, t, k),
         Page::Docs => docs_detail(s, t, k),
     }
 }
 
-fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
+fn episode_detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
     let Some(ep) = s.selected_episode() else {
         return empty(
             t,
@@ -228,6 +234,46 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
                 .font(type_::LABEL)
                 .color(t.text_secondary),
         )
+        .child(if let Some(m) = &ep.material {
+            let key = m.doc_key.clone();
+            row()
+                .w_full()
+                .h(26.0)
+                .gap(8.0)
+                .center_y()
+                .child(
+                    text(format!("关联素材：{}", m.name).as_str())
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                )
+                .child(
+                    text(if m.title.is_empty() {
+                        "未记录标题"
+                    } else {
+                        m.title.as_str()
+                    })
+                    .font(type_::LABEL)
+                    .color(t.text)
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .truncate(),
+                )
+                .child(
+                    Button::new("查看素材")
+                        .on_press(move |s: &mut State| s.open_material_doc(key.clone()))
+                        .build(k),
+                )
+                .child(if m.url.is_empty() {
+                    el().h(0.0)
+                } else {
+                    let source_url = m.url.clone();
+                    Button::new("打开原文")
+                        .on_press(move |s: &mut State| s.open_url(source_url.as_str()))
+                        .build(k)
+                })
+        } else {
+            el().h(0.0)
+        })
         .child(
             row()
                 .gap(8.0)
@@ -265,7 +311,7 @@ fn episode_detail(s: &State, t: &Theme, k: &Kit) -> El {
         )
         .child(el().w_full().h(1.0).fill(t.control_off))
         .child(if s.new_open {
-            new_episode_form(s, t, k)
+            new_episode_form(s, t, k, dark)
         } else {
             el().h(0.0)
         })
@@ -373,7 +419,55 @@ fn progress_bar(s: &State, t: &Theme) -> El {
         .child(col().grow(100.0 - pct).h(6.0))
 }
 
-fn new_episode_form(s: &State, t: &Theme, k: &Kit) -> El {
+fn new_episode_form(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
+    let accent = tok::accent(0, dark);
+    let accent_soft =
+        rune::color::hex(if dark { "#1B3048" } else { "#E8F1FD" }).unwrap_or(t.control_off);
+    let mut options = col().w_full().gap(3.0);
+    if s.new_docs.is_empty() {
+        let hint = if s.new_docs_error.is_empty() {
+            "还没有可关联的文章素材，请先到「文档」导入链接或上传文档"
+        } else {
+            s.new_docs_error.as_str()
+        };
+        options = options.child(text(hint).font(type_::LABEL).color(t.text_secondary).wrap());
+    } else {
+        for (i, doc) in s.new_docs.iter().enumerate() {
+            let active = s.new_material == Some(i);
+            let sub = format!(
+                "{} · {}",
+                doc.updated_at.get(0..16).unwrap_or(doc.updated_at.as_str()),
+                fmt_size(doc.size)
+            );
+            options = options.child(
+                row()
+                    .w_full()
+                    .h(30.0)
+                    .px(10.0)
+                    .gap(8.0)
+                    .center_y()
+                    .radius(6.0)
+                    .fill(if active { accent_soft } else { t.bg })
+                    .hover(t.press)
+                    .cursor(rune::Cursor::Pointer)
+                    .on_press(move |s: &mut State| s.select_new_material(i))
+                    .child(
+                        text(doc.name.as_str())
+                            .font(type_::LABEL)
+                            .color(if active { accent } else { t.text })
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .truncate(),
+                    )
+                    .child(
+                        text(sub.as_str())
+                            .font(type_::LABEL)
+                            .color(t.text_secondary),
+                    ),
+            );
+        }
+    }
+
     col()
         .w_full()
         .padding(12.0)
@@ -381,9 +475,20 @@ fn new_episode_form(s: &State, t: &Theme, k: &Kit) -> El {
         .radius(8.0)
         .fill(t.card)
         .child(
-            text("新建一期")
-                .font(type_::BODY)
-                .color(t.text),
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    text("新建一期 · 从素材开始")
+                        .font(type_::BODY)
+                        .color(t.text)
+                        .grow(1.0),
+                )
+                .child(
+                    text("标题与条目由文章自动生成，不手填标题")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                ),
         )
         .child(
             row()
@@ -398,28 +503,69 @@ fn new_episode_form(s: &State, t: &Theme, k: &Kit) -> El {
                 )
                 .child(
                     TextInput::new(&s.new_slug)
-                        .width(Some(140.0))
-                        .placeholder("slug（可空）")
+                        .width(Some(160.0))
+                        .placeholder("slug（默认取素材名）")
                         .on_edit(|s: &mut State| &mut s.new_slug)
-                        .build(k),
-                )
-                .child(
-                    TextInput::new(&s.new_title)
-                        .width(Some(360.0))
-                        .placeholder("标题")
-                        .on_edit(|s: &mut State| &mut s.new_title)
                         .build(k),
                 )
                 .child(
                     Button::new("创建")
                         .on_press(|s: &mut State| s.create_episode())
                         .build(k),
+                )
+                .child(
+                    Button::new("刷新素材")
+                        .on_press(|s: &mut State| s.reload_new_materials())
+                        .build(k),
                 ),
         )
         .child(
-            text("创建后在 data/ 生成 ai-news-<日期>[-slug].json，含 1 条占位条目，可直接渲染或手动编辑。")
+            col()
+                .w_full()
+                .gap(4.0)
+                .child(
+                    text("关联素材（必选 · 选择一篇文章开始创作）")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                )
+                .child(
+                    if let Some(doc) = s.new_material.and_then(|i| s.new_docs.get(i)) {
+                        col()
+                            .w_full()
+                            .gap(2.0)
+                            .child(
+                                text(format!("已选 {}：{}", doc.name, s.new_material_title).as_str())
+                                    .font(type_::LABEL)
+                                    .color(accent)
+                                    .truncate(),
+                            )
+                            .child(
+                                text(s.new_material_note.as_str())
+                                    .font(type_::LABEL)
+                                    .color(t.text_secondary)
+                                    .truncate(),
+                            )
+                    } else {
+                        text("尚未选择素材：点选下方任一篇文章")
+                            .font(type_::LABEL)
+                            .color(t.text_secondary)
+                    },
+                ),
+        )
+        .child(
+            col()
+                .w_full()
+                .h(104.0)
+                .padding(4.0)
+                .radius(6.0)
+                .fill(t.bg)
+                .child(options.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0)),
+        )
+        .child(
+            text("创建后会写入 data/ai-news-<日期>[-slug].json：标题、导语与最多 6 个章节条目从文章生成，并记录 material 关联；可在「打开脚本」继续编辑。")
                 .font(type_::LABEL)
-                .color(t.text_secondary),
+                .color(t.text_secondary)
+                .wrap(),
         )
 }
 
@@ -634,6 +780,11 @@ fn docs_detail(s: &State, t: &Theme, k: &Kit) -> El {
                         .grow(1.0)
                         .min_w(0.0)
                         .truncate(),
+                )
+                .child(
+                    Button::new("开始创作")
+                        .on_press(|s: &mut State| s.start_from_selected_doc())
+                        .build(k),
                 )
                 .child(
                     Button::new("新窗口打开")

@@ -17,6 +17,14 @@ pub struct Item {
     pub tag: String,
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct EpisodeMaterial {
+    pub doc_key: String,
+    pub name: String,
+    pub url: String,
+    pub title: String,
+}
+
 #[derive(Clone, Debug)]
 pub struct Episode {
     pub date: String,
@@ -25,6 +33,7 @@ pub struct Episode {
     pub title: String,
     pub items: Vec<Item>,
     pub video: Option<PathBuf>,
+    pub material: Option<EpisodeMaterial>,
 }
 
 impl Episode {
@@ -109,6 +118,11 @@ pub struct State {
     pub new_date: rune::TextEdit,
     pub new_slug: rune::TextEdit,
     pub new_title: rune::TextEdit,
+    pub new_docs: Vec<DocItem>,
+    pub new_docs_error: String,
+    pub new_material: Option<usize>,
+    pub new_material_title: String,
+    pub new_material_note: String,
     // 链接导入
     pub import_url: rune::TextEdit,
     // 期数
@@ -153,6 +167,11 @@ impl State {
             new_date: rune::TextEdit::new(""),
             new_slug: rune::TextEdit::new(""),
             new_title: rune::TextEdit::new(""),
+            new_docs: Vec::new(),
+            new_docs_error: String::new(),
+            new_material: None,
+            new_material_title: String::new(),
+            new_material_note: String::new(),
             import_url: rune::TextEdit::new(""),
             episodes: Vec::new(),
             selected: None,
@@ -358,20 +377,102 @@ impl State {
             self.new_date = rune::TextEdit::new(today_in_shanghai());
             self.new_slug = rune::TextEdit::new("");
             self.new_title = rune::TextEdit::new("");
+            self.new_material = None;
+            self.new_material_title.clear();
+            self.new_material_note.clear();
+            self.reload_new_materials();
+        }
+    }
+
+    pub fn reload_new_materials(&mut self) {
+        match fetch_docs() {
+            Ok(docs) => {
+                self.new_docs = docs;
+                self.new_docs_error.clear();
+                if self.new_material.is_some_and(|i| i >= self.new_docs.len()) {
+                    self.new_material = None;
+                    self.new_material_title.clear();
+                    self.new_material_note.clear();
+                }
+            }
+            Err(e) => {
+                self.new_docs.clear();
+                self.new_docs_error = format!("素材列表加载失败：{}", e);
+                self.new_material = None;
+                self.new_material_title.clear();
+                self.new_material_note.clear();
+            }
+        }
+    }
+
+    /// 新建期表单里点选一篇文章：读取正文，预览由文章生成的主标题，并自动带出日期与 slug。
+    pub fn select_new_material(&mut self, index: usize) {
+        let Some(doc) = self.new_docs.get(index).cloned() else {
+            return;
+        };
+        let url = BASE.to_string() + &encode_path(&doc.key);
+        match http_get(&url) {
+            Ok(md) => {
+                let draft = draft_from_markdown(&md, &doc.name);
+                if let Some(date) = draft.date.as_ref() {
+                    self.new_date = rune::TextEdit::new(date.clone());
+                }
+                if self.new_slug.text.trim().is_empty() {
+                    self.new_slug = rune::TextEdit::new(slug_from_doc_name(&doc.name));
+                }
+                self.new_material = Some(index);
+                self.new_material_title = draft.title.clone();
+                self.new_material_note = format!(
+                    "{} · {} 个章节 · {}",
+                    draft.date.as_deref().unwrap_or("日期未标注"),
+                    draft.items.len(),
+                    if draft.url.is_empty() {
+                        "未标注来源链接"
+                    } else {
+                        draft.url.as_str()
+                    }
+                );
+                self.status = format!("已关联素材：{}", doc.name);
+            }
+            Err(e) => {
+                self.new_material = None;
+                self.new_material_title.clear();
+                self.new_material_note.clear();
+                self.status = format!("读取素材失败：{}", e);
+            }
         }
     }
 
     pub fn create_episode(&mut self) {
         let date = self.new_date.text.trim().to_string();
-        let slug = self.new_slug.text.trim().replace(' ', "-");
-        let title = self.new_title.text.trim().to_string();
-        if date.is_empty() || title.is_empty() {
-            self.status = "日期和标题必填".to_string();
+        let mut slug = self.new_slug.text.trim().replace(' ', "-");
+        if date.is_empty() {
+            self.status = "日期必填".to_string();
             return;
         }
         if !date.chars().all(|c| c.is_ascii_digit() || c == '-') || date.len() != 10 {
             self.status = "日期格式 YYYY-MM-DD".to_string();
             return;
+        }
+        let Some(material_index) = self.new_material else {
+            self.status = "请先选择一篇素材再创建，不再手填标题".to_string();
+            return;
+        };
+        let Some(doc) = self.new_docs.get(material_index).cloned() else {
+            self.status = "选中的素材已不存在，请刷新素材列表".to_string();
+            return;
+        };
+        let url = BASE.to_string() + &encode_path(&doc.key);
+        let markdown = match http_get(&url) {
+            Ok(md) => md,
+            Err(e) => {
+                self.status = format!("读取素材失败：{}", e);
+                return;
+            }
+        };
+        let draft = draft_from_markdown(&markdown, &doc.name);
+        if slug.is_empty() {
+            slug = slug_from_doc_name(&doc.name);
         }
         let stem = if slug.is_empty() {
             format!("ai-news-{}", date)
@@ -379,37 +480,8 @@ impl State {
             format!("ai-news-{}-{}", date, slug)
         };
         let path = self.root.join("data").join(format!("{}.json", stem));
-        if path.exists() {
-            self.status = format!("已存在：{}", path.display());
-            return;
-        }
-        if let Err(e) = fs::create_dir_all(self.root.join("data")) {
-            self.status = format!("创建目录失败：{}", e);
-            return;
-        }
-        let body = serde_json::json!({
-            "date": date,
-            "brand": "AI 快讯",
-            "intro": {
-                "title": title,
-                "voiceover": title
-            },
-            "items": [
-                {
-                    "headline": "待补充",
-                    "summary": "",
-                    "voiceover": "待补充",
-                    "source": "",
-                    "tag": ""
-                }
-            ],
-            "outro": {
-                "text": "关注我，每条发现 AI 圈新事件",
-                "voiceover": "关注我，下期见。"
-            }
-        });
-        let pretty = serde_json::to_string_pretty(&body).unwrap_or_default();
-        match fs::write(&path, pretty + "\n") {
+        let body = episode_script_json(&draft, &doc, &date);
+        match write_episode_json(&path, &body) {
             Ok(_) => {
                 self.new_open = false;
                 self.page = Page::Episodes;
@@ -418,11 +490,89 @@ impl State {
                     self.selected = Some(i);
                 }
                 self.status = format!(
-                    "已新建 {}",
-                    path.file_name().unwrap_or_default().to_string_lossy()
+                    "已新建 {} · 关联素材 {}",
+                    path.file_name().unwrap_or_default().to_string_lossy(),
+                    doc.name
                 );
             }
-            Err(e) => self.status = format!("写入失败：{}", e),
+            Err(e) => self.status = e,
+        }
+    }
+
+    /// 文档页「开始创作」：直接用当前文章创建一期草稿；已关联过该素材的期数直接打开。
+    pub fn start_from_selected_doc(&mut self) {
+        let Some(doc) = self.selected_doc_item().cloned() else {
+            return;
+        };
+        let url = BASE.to_string() + &encode_path(&doc.key);
+        let markdown = match http_get(&url) {
+            Ok(md) => md,
+            Err(e) => {
+                self.status = format!("读取素材失败：{}", e);
+                return;
+            }
+        };
+        let draft = draft_from_markdown(&markdown, &doc.name);
+        let existing = self
+            .episodes
+            .iter()
+            .position(|e| e.material.as_ref().is_some_and(|m| m.doc_key == doc.key));
+        if let Some(i) = existing {
+            self.selected = Some(i);
+            self.page = Page::Episodes;
+            self.reload();
+            self.selected = Some(i);
+            self.status = format!("已打开关联该素材的期数：{}", self.episodes[i].label());
+            return;
+        }
+        let date = draft.date.clone().unwrap_or_else(today_in_shanghai);
+        let base_slug = {
+            let s = slug_from_doc_name(&doc.name);
+            if s.is_empty() {
+                format!("doc-{}", date.replace('-', ""))
+            } else {
+                s
+            }
+        };
+        let data_dir = self.root.join("data");
+        if let Err(e) = fs::create_dir_all(&data_dir) {
+            self.status = format!("创建目录失败：{}", e);
+            return;
+        }
+        let mut path = data_dir.join(format!("ai-news-{}-{}.json", date, base_slug));
+        let mut suffix = 2usize;
+        while path.exists() && suffix < 100 {
+            path = data_dir.join(format!("ai-news-{}-{}-{}.json", date, base_slug, suffix));
+            suffix += 1;
+        }
+        if path.exists() {
+            self.status = format!("同名脚本过多：{}", path.display());
+            return;
+        }
+        let body = episode_script_json(&draft, &doc, &date);
+        match write_episode_json(&path, &body) {
+            Ok(_) => {
+                self.page = Page::Episodes;
+                self.reload();
+                if let Some(i) = self.episodes.iter().position(|e| e.script == path) {
+                    self.selected = Some(i);
+                }
+                self.status = format!("已开始创作：{} · 素材 {}", draft.title, doc.name);
+            }
+            Err(e) => self.status = e,
+        }
+    }
+
+    /// 从期数详情跳到对应的关联素材（文档页并选中）。
+    pub fn open_material_doc(&mut self, doc_key: String) {
+        self.page = Page::Docs;
+        self.reload();
+        if let Some(i) = self.docs.iter().position(|d| d.key == doc_key) {
+            self.selected_doc = Some(i);
+            self.load_doc(i);
+            self.status = format!("素材：{}", self.docs[i].name);
+        } else {
+            self.status = format!("素材已不在文档列表：{}", doc_key);
         }
     }
 
@@ -1011,6 +1161,302 @@ fn save_published(set: &HashSet<String>) {
     }
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct DraftItem {
+    pub headline: String,
+    pub summary: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct MaterialDraft {
+    pub title: String,
+    pub subtitle: String,
+    pub url: String,
+    pub date: Option<String>,
+    pub items: Vec<DraftItem>,
+}
+
+fn truncate_chars(s: &str, max: usize) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    if chars.len() <= max {
+        chars.into_iter().collect()
+    } else {
+        let mut out: String = chars.into_iter().take(max.saturating_sub(1)).collect();
+        out.push('…');
+        out
+    }
+}
+
+fn find_char(chars: &[char], start: usize, target: char) -> Option<usize> {
+    let mut depth_paren = 0i32;
+    for (offset, &c) in chars.iter().enumerate().skip(start) {
+        if target == ')' {
+            if c == '(' {
+                depth_paren += 1;
+            } else if c == ')' {
+                if depth_paren == 0 {
+                    return Some(offset);
+                }
+                depth_paren -= 1;
+            }
+        } else if c == target {
+            return Some(offset);
+        }
+    }
+    None
+}
+
+/// 去掉 Markdown 行内标记：图片、链接语法、强调符号、零宽锚点。
+pub fn strip_md_inline(input: &str) -> String {
+    let chars: Vec<char> = input.chars().collect();
+    let mut out = String::new();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '!' && i + 1 < chars.len() && chars[i + 1] == '[' {
+            if let Some(close) = find_char(&chars, i + 2, ']') {
+                if close + 1 < chars.len() && chars[close + 1] == '(' {
+                    if let Some(end) = find_char(&chars, close + 2, ')') {
+                        i = end + 1;
+                        continue;
+                    }
+                }
+            }
+            i += 2;
+            continue;
+        }
+        if c == '[' {
+            if let Some(close) = find_char(&chars, i + 1, ']') {
+                if close + 1 < chars.len() && chars[close + 1] == '(' {
+                    if let Some(end) = find_char(&chars, close + 2, ')') {
+                        for &lc in &chars[i + 1..close] {
+                            if lc != '\u{200b}' && lc != '*' && lc != '`' {
+                                out.push(lc);
+                            }
+                        }
+                        i = end + 1;
+                        continue;
+                    }
+                }
+            }
+            i += 1;
+            continue;
+        }
+        if c == '*' || c == '`' || c == '\u{200b}' {
+            i += 1;
+            continue;
+        }
+        out.push(c);
+        i += 1;
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn extract_date(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    for i in 0..bytes.len().saturating_sub(9) {
+        let cand = &text[i..i + 10];
+        if cand.len() == 10
+            && cand.as_bytes()[4] == b'-'
+            && cand.as_bytes()[7] == b'-'
+            && cand
+                .chars()
+                .enumerate()
+                .all(|(idx, c)| idx == 4 || idx == 7 || c.is_ascii_digit())
+        {
+            return Some(cand.to_string());
+        }
+    }
+    None
+}
+
+fn clean_heading(text: &str) -> String {
+    strip_md_inline(text).trim().to_string()
+}
+
+pub fn slug_from_doc_name(name: &str) -> String {
+    let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name);
+    let mut out = String::new();
+    let mut dash = false;
+    for c in stem.chars().flat_map(|c| c.to_lowercase()) {
+        if c.is_alphanumeric() {
+            out.push(c);
+            dash = false;
+        } else if !dash && !out.is_empty() {
+            out.push('-');
+            dash = true;
+        }
+    }
+    out.trim_matches('-').to_string()
+}
+
+/// 从导入的文章 Markdown 生成可继续编辑的脚本草稿：标题、摘要与 H2 章节条目。
+pub fn draft_from_markdown(md: &str, doc_name: &str) -> MaterialDraft {
+    let stem = doc_name
+        .rsplit_once('.')
+        .map(|(s, _)| s)
+        .unwrap_or(doc_name);
+    let mut url = String::new();
+    let mut date: Option<String> = None;
+    for line in md.lines().take(24) {
+        let t = line.trim_start().trim_start_matches('>').trim();
+        if let Some(v) = t.strip_prefix("来源：").or_else(|| t.strip_prefix("来源:")) {
+            let v = v.trim();
+            if v.starts_with("http://") || v.starts_with("https://") {
+                url = v.split_whitespace().next().unwrap_or(v).to_string();
+            }
+        }
+        if let Some(v) = t.strip_prefix("日期：").or_else(|| t.strip_prefix("日期:")) {
+            if let Some(d) = extract_date(v) {
+                date = Some(d);
+            }
+        }
+    }
+
+    let lines: Vec<&str> = md.lines().collect();
+    let mut h1s: Vec<(usize, String)> = Vec::new();
+    for (idx, line) in lines.iter().enumerate() {
+        if let Some(rest) = line.trim_start().strip_prefix("# ") {
+            let title = clean_heading(rest);
+            if !title.is_empty() {
+                h1s.push((idx, title));
+            }
+        }
+    }
+    let chosen = h1s
+        .iter()
+        .find(|(_, h)| {
+            let lower = h.to_lowercase();
+            lower != stem.to_lowercase() && !(h.is_ascii() && h.len() < 4)
+        })
+        .or_else(|| h1s.last())
+        .cloned();
+    let (title_idx, title) = match chosen {
+        Some((idx, t)) => (idx, truncate_chars(&t, 60)),
+        None => (0, truncate_chars(stem, 60)),
+    };
+
+    let mut subtitle = String::new();
+    for line in lines.iter().skip(title_idx + 1) {
+        let t = line.trim();
+        if t.is_empty()
+            || t.starts_with('#')
+            || t.starts_with('>')
+            || t.starts_with("![")
+            || t.starts_with('|')
+            || t.starts_with("```")
+            || t.starts_with("- ")
+            || t.starts_with("* ")
+        {
+            continue;
+        }
+        let plain = strip_md_inline(t);
+        if plain.chars().count() >= 8 {
+            subtitle = truncate_chars(&plain, 56);
+            break;
+        }
+    }
+
+    let mut items: Vec<DraftItem> = Vec::new();
+    let mut current: Option<(String, String)> = None;
+    for line in lines.iter().skip(title_idx + 1) {
+        let t = line.trim_start();
+        if let Some(rest) = t.strip_prefix("## ") {
+            if let Some((headline, summary)) = current.take() {
+                items.push(DraftItem { headline, summary });
+            }
+            let heading = clean_heading(rest);
+            if !heading.is_empty() {
+                current = Some((truncate_chars(&heading, 26), String::new()));
+            }
+            continue;
+        }
+        if let Some((_, summary)) = current.as_mut() {
+            if summary.is_empty() {
+                let tl = line.trim();
+                if tl.is_empty()
+                    || tl.starts_with('#')
+                    || tl.starts_with('>')
+                    || tl.starts_with("![")
+                    || tl.starts_with('|')
+                    || tl.starts_with("```")
+                    || tl.starts_with('-')
+                    || tl.starts_with('*')
+                {
+                    continue;
+                }
+                let plain = strip_md_inline(tl);
+                if plain.chars().count() >= 6 && !plain.contains("复制 Markdown") {
+                    *summary = truncate_chars(&plain, 56);
+                }
+            }
+        }
+    }
+    if let Some((headline, summary)) = current.take() {
+        items.push(DraftItem { headline, summary });
+    }
+    items.truncate(6);
+    if items.is_empty() {
+        items.push(DraftItem {
+            headline: truncate_chars(&title, 26),
+            summary: subtitle.clone(),
+        });
+    }
+
+    MaterialDraft {
+        title,
+        subtitle,
+        url,
+        date,
+        items,
+    }
+}
+
+fn episode_script_json(draft: &MaterialDraft, doc: &DocItem, date: &str) -> serde_json::Value {
+    let items: Vec<serde_json::Value> = draft
+        .items
+        .iter()
+        .map(|it| {
+            serde_json::json!({
+                "headline": it.headline,
+                "summary": it.summary,
+                "source": if draft.url.is_empty() { "" } else { "原文" },
+                "tag": "",
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "date": date,
+        "brand": "AI 快讯",
+        "material": {
+            "doc": doc.key,
+            "name": doc.name,
+            "title": draft.title,
+            "url": draft.url,
+        },
+        "intro": {
+            "title": draft.title,
+            "subtitle": draft.subtitle,
+        },
+        "items": items,
+        "outro": {
+            "text": "关注我，每条发现 AI 圈新事件",
+            "voiceover": "关注我，下期见。"
+        }
+    })
+}
+
+fn write_episode_json(path: &Path, body: &serde_json::Value) -> Result<(), String> {
+    if path.exists() {
+        return Err(format!("已存在：{}", path.display()));
+    }
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("创建目录失败：{}", e))?;
+    }
+    let pretty = serde_json::to_string_pretty(body).unwrap_or_default();
+    fs::write(path, pretty + "\n").map_err(|e| format!("写入失败：{}", e))
+}
+
 fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(20))
@@ -1244,6 +1690,39 @@ fn parse_episode(root: &Path, path: &Path) -> Option<Episode> {
         })
         .unwrap_or_default();
 
+    let material = v.get("material").and_then(|m| m.as_object()).and_then(|m| {
+        let doc_key = m
+            .get("doc")
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string();
+        let name = m
+            .get("name")
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string();
+        let url = m
+            .get("url")
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string();
+        let title = m
+            .get("title")
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string();
+        if doc_key.is_empty() && name.is_empty() && title.is_empty() {
+            None
+        } else {
+            Some(EpisodeMaterial {
+                doc_key,
+                name,
+                url,
+                title,
+            })
+        }
+    });
+
     let out = root.join("out");
     let candidates = if slug.is_empty() {
         vec![out.join(format!("ai-news-{}-portrait.mp4", date))]
@@ -1262,6 +1741,7 @@ fn parse_episode(root: &Path, path: &Path) -> Option<Episode> {
         title,
         items,
         video,
+        material,
     })
 }
 
@@ -1297,6 +1777,7 @@ mod tests {
             title: "t".into(),
             items: vec![],
             video: None,
+            material: None,
         };
         assert_eq!(ep.label(), "2026-12-11 · nb3");
     }
@@ -1319,7 +1800,10 @@ mod tests {
 
 #[cfg(test)]
 mod progress_tests {
-    use super::{parse_published, read_stream, resolve_image_targets, sanitize_urls};
+    use super::{
+        draft_from_markdown, parse_published, read_stream, resolve_image_targets, sanitize_urls,
+        slug_from_doc_name, strip_md_inline,
+    };
     use std::sync::{Arc, Mutex};
 
     #[test]
@@ -1389,6 +1873,36 @@ mod progress_tests {
             got[2].1,
             "http://192.168.90.46:9000/vid/docs/2026-12-15/news/img/c%20one.png"
         );
+    }
+
+    #[test]
+    fn draft_from_article_markdown_builds_title_sections_and_material() {
+        let md = "# news261214\n\n> 来源：https://api-docs.deepseek.com/zh-cn/news/news261214\n> 日期：2026-12-15\n\n本页目录\n复制 Markdown\n\n# DeepSeek V4.1 Flash 进阶更新：自主执行，一步到位\n\nDeepSeek V4.1 Flash 现已迭代至最新版本。\n\n## 性能-耗时帕累托改进[\u{200b}](#性能-耗时帕累托改进)\n\n新版本针对遗留痛点做了系统优化，**整体性能**媲美更大模型。\n\n![图片1](http://example.com/a.png)\n\n## 代理操作电脑，执行复杂任务[\u{200b}](#代理操作电脑执行复杂任务)\n\n模型可自主使用电脑执行长程任务，支持 Codex 与 Claude Code。\n";
+        let draft = draft_from_markdown(md, "news261214.md");
+        assert_eq!(
+            draft.title,
+            "DeepSeek V4.1 Flash 进阶更新：自主执行，一步到位"
+        );
+        assert_eq!(draft.date.as_deref(), Some("2026-12-15"));
+        assert_eq!(
+            draft.url,
+            "https://api-docs.deepseek.com/zh-cn/news/news261214"
+        );
+        assert_eq!(draft.items.len(), 2);
+        assert_eq!(draft.items[0].headline, "性能-耗时帕累托改进");
+        assert!(draft.items[0].summary.contains("整体性能"));
+        assert_eq!(draft.items[1].headline, "代理操作电脑，执行复杂任务");
+        assert_eq!(slug_from_doc_name("news261214.md"), "news261214");
+        assert_eq!(strip_md_inline("[打开 **Markdown**](/x)"), "打开 Markdown");
+    }
+
+    #[test]
+    fn draft_without_sections_falls_back_to_single_item() {
+        let draft =
+            draft_from_markdown("# 只有标题的文章\n\n这是一段足够长的导语说明。", "note.md");
+        assert_eq!(draft.title, "只有标题的文章");
+        assert_eq!(draft.items.len(), 1);
+        assert_eq!(draft.items[0].summary, "这是一段足够长的导语说明。");
     }
 
     #[test]
