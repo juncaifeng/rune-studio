@@ -1,5 +1,7 @@
 # Design · Rune Studio
 
+新增：`rune-studio-agent.pen` + `AGENT-UX.md`（Agent 创作工作台 UI/UX：任务状态机、两次人工审核、素材与 QA、预检通过与失败补齐，见 `screens-agent/`）。
+
 `rune-studio.pen` 可在 [pen.dev](https://pen.dev) / Pencil 桌面端打开；`screens/` 是逐画板导出的 PNG。
 
 ## 色板（对齐 Rune `tok::theme(false)` 浅色主题）
