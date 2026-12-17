@@ -18,7 +18,7 @@
 - OpenCode session/prompt/event 与任务持久化
 - 两次人工审核、五步状态、失败局部补齐
 
-## v0.11 — 真实联调与发布稿闭环（当前）
+## v0.11 — 真实联调与发布稿闭环（已完成）
 
 - 真实 OpenCode server 鉴权与完成态轮询
 - 失败补齐后自动 ready；标题/副标题在线修改与重新预检
@@ -26,7 +26,7 @@
 - 发布稿生成、7 项红线检查、UTF-8 复制与人工发布边界
 - 既有稿件/发布记录防覆盖，跨模板无 slug 文件隔离
 
-## v1.0 — 团队可复用产品（进行中）
+## v1.0 — 团队可复用产品（验收后收尾）
 
 已完成首步产品化：
 
@@ -35,7 +35,13 @@
 - `--doctor` 与首启横幅提供可操作检查；`check-package.mjs` 和 `check-doctor.ps1` 可独立复验
 - CI 增加干净 Windows 契约测试，并在实际 Release dist 上验证配置、安装和 doctor
 
-尚需完成：
+已完成的真实验收：
 
-- 团队其他 Agent 或人在干净 Windows 上完成真实「创作 → 两次审核 → 渲染 → 发布稿 → 人工发布」全程验收；离线隔离验收不能替代这一项
-- 增加发布稿在线编辑、版本 diff 与人工确认记录，不引入自动发布
+- 干净 Hyper-V Windows 11 Pro VM（Build 26300）由独立 Agent 走通 WikiSkill 文章：真实导入 → OpenCode 创作 → 两次人审 → ready → 渲染上传 → 最终 MP4 抽帧 QA → 发布稿红线 → 用户授权发布 → 真实 note_id=`6b23f07b000000001003de2d`，见 `docs/CLEAN-VM-ACCEPTANCE.md`
+- 验收产物是 main 源码构建 debug 可执行文件 + product resources，不是已发布 tag Release zip
+
+仍需收尾：
+
+- 将干净 VM 实测缺口纳入安装/doctor：VC++ 运行库、OpenCode CLI/授权 bootstrap、Remotion 浏览器统一缓存、Windows 防火墙规则、小屏窗口响应
+- 强制“已审核标题变更必须重新人工确认”，优化中文口播字幕断行
+- 新 Release 打包后用同一 Windows zip 复验；增加发布稿在线编辑、版本 diff 与人工确认记录，不引入自动发布

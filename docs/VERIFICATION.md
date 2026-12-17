@@ -35,6 +35,7 @@
 ## 静态检查
 
 - `cargo test --locked`：21 项通过（新增用户配置、项目 skill 防覆盖及完成态/真实产物同步恢复）。
+- 干净 Hyper-V Windows 11 Pro VM 真实验收：WikiSkill 文章独立 Agent 全流程完成，真实发布 `note_id=6b23f07b000000001003de2d`，详见 `docs/CLEAN-VM-ACCEPTANCE.md`（含首次渲染环境重试、标题流程偏差与产品化缺口）。
 - 本机隔离真实全流程报告：`docs/LOCAL-ISOLATED-ACCEPTANCE.md`（Gemini Titanium，真实 note_id=`6b2395c5000000000401ce75`）。
 - `cargo clippy --locked --all-targets -- -D warnings`：通过。
 - 真机交互使用 UIA/AX 断言，截图用于检查布局；没有仅凭截图判定操作成功。

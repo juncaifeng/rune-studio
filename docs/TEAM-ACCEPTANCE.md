@@ -48,6 +48,8 @@ passwordPresent=false
 
 用户指定 Gemini Titanium 文章已完成本机隔离真实全流程，并由用户授权 MCP 发布，真实 note_id=`6b2395c5000000000401ce75`。详见 `docs/LOCAL-ISOLATED-ACCEPTANCE.md`。这不替代干净 Windows OS 验收。
 
-## 下一项人工/团队验收
+## 干净 Windows VM 真实验收
 
-在干净 Windows 环境配置真实 vid、MinIO/TTS 与 OpenCode，由另一名 Agent 或人完成：素材 → 创作 → 两次人工审核 → 预检 → 渲染 → 最终帧 QA → 发布稿 → 人工发布。只有该报告补齐后，才能把 v1.0 的团队完整复用验收标为完成。
+后续已由另一名执行 Agent 在干净 Hyper-V Windows 11 Pro VM（Build 26300）中走通 WikiSkill 文章全流程，真实发布 `note_id=6b23f07b000000001003de2d`。完整证据、重试与剩余产品化缺口见 `docs/CLEAN-VM-ACCEPTANCE.md`。
+
+注意：该次验收使用的是 main 源码构建 debug 文件 + product resources，不是 tag Release zip；首次渲染因缺少预置 Remotion 缓存/VC++/防火墙环境需修复后重试，OpenCode 也越权改短已审标题（人审追认）。团队可复用性仍需按报告缺口收尾。
