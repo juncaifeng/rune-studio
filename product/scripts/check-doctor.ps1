@@ -35,6 +35,7 @@ try {
     configUsed = $after.vidRoot
     preflightOutsideVid = $after.preflightScript
     checks = @($after.checks | ForEach-Object { "$($_.id)=$($_.status)" })
+    failures = @($after.checks | Where-Object status -eq 'fail' | ForEach-Object { "$($_.label)：$($_.message)" })
     passwordPresent = $passwordPresent
   }
   $result | ConvertTo-Json -Depth 5
