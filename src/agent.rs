@@ -244,6 +244,32 @@ fn first_issue(report: &PreflightReport) -> String {
         .unwrap_or_else(|| "预检未通过".into())
 }
 
+pub fn relink_missing_scripts(
+    tasks: &Arc<Mutex<Vec<AgentTask>>>,
+    root: &Path,
+    waker: &Option<Waker>,
+) {
+    let pending = tasks
+        .lock()
+        .ok()
+        .map(|list| {
+            list.iter()
+                .filter(|task| task.script.is_empty())
+                .map(|task| (task.id.clone(), task.material_key.clone()))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    for (id, material_key) in pending {
+        let script = find_script_for_material(root, &material_key);
+        if !script.is_empty() {
+            // 只补真实文件关联，不改变 Facts/ReviewFacts/ReviewQa 等审核阶段。
+            update_task(tasks, root, &id, waker, |task| {
+                task.script = script.clone();
+            });
+        }
+    }
+}
+
 pub fn start_agent_task(
     tasks: Arc<Mutex<Vec<AgentTask>>>,
     root: PathBuf,
@@ -513,9 +539,7 @@ async fn run_prompt(
                     V2Event::SessionIdle(e) if e.data.session_id.0 == session_id => {
                         break;
                     }
-                    V2Event::SessionStepEnded(e) if e.data.session_id.0 == session_id => {
-                        break;
-                    }
+                    // StepEnded 只代表一个工具/步骤结束，不代表 assistant 已完成全部创作。
                     V2Event::SessionStepFailed(e) if e.data.session_id.0 == session_id => {
                         return Err(format!("OpenCode 步骤失败：{:?}", e.data));
                     }
@@ -530,11 +554,13 @@ async fn run_prompt(
                     .await
                     .map_err(|e| format!("查询 OpenCode session 状态失败：{}", e))?;
                 match info.outcome {
-                    Some(SessionInfoOutcome::Succeeded) => break,
+                    // outcome=Succeeded 可能早于文件落盘（真实验收曾提前 5 分钟）；只能等待 SessionIdle。
                     Some(SessionInfoOutcome::Failed) | Some(SessionInfoOutcome::Interrupted) => {
                         return Err("OpenCode 任务未完成或已被中断".into());
                     }
-                    Some(SessionInfoOutcome::Unknown(_)) | None => {}
+                    Some(SessionInfoOutcome::Succeeded)
+                    | Some(SessionInfoOutcome::Unknown(_))
+                    | None => {}
                 }
             }
         }
@@ -642,6 +668,34 @@ mod tests {
         assert_eq!(task.stage, AgentStage::Facts);
         assert!(task.title.contains("a.md"));
         assert_eq!(task.material_key, doc.key);
+    }
+
+    #[test]
+    fn relink_missing_script_preserves_human_review_stage() {
+        let root = std::env::temp_dir().join(format!("rune-relink-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("data")).unwrap();
+        let doc = DocItem {
+            key: "docs/2026-01-01/example.md".into(),
+            name: "example.md".into(),
+            size: 1,
+            updated_at: String::new(),
+        };
+        let mut task = AgentTask::new(&doc);
+        task.stage = AgentStage::ReviewFacts;
+        task.script.clear();
+        let tasks = Arc::new(Mutex::new(vec![task]));
+        fs::write(
+            root.join("data/ai-news-2026-01-01-example.json"),
+            r#"{"date":"2026-01-01","intro":{"title":"Example"},"material":{"doc":"docs/2026-01-01/example.md"}}"#,
+        )
+        .unwrap();
+        relink_missing_scripts(&tasks, &root, &None);
+        let list = tasks.lock().unwrap();
+        assert_eq!(list[0].stage, AgentStage::ReviewFacts);
+        assert!(list[0].script.ends_with("ai-news-2026-01-01-example.json"));
+        drop(list);
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]

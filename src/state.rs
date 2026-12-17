@@ -176,6 +176,7 @@ pub struct State {
     pub agent_tasks: Arc<Mutex<Vec<crate::agent::AgentTask>>>,
     pub agent_shown: Vec<crate::agent::AgentTask>,
     pub selected_agent: Option<usize>,
+    pub agent_relink_at: u64,
 }
 
 impl State {
@@ -242,6 +243,7 @@ impl State {
             agent_tasks: Arc::new(Mutex::new(agent_tasks)),
             agent_shown,
             selected_agent,
+            agent_relink_at: 0,
         };
         state.reload();
         state
@@ -467,6 +469,14 @@ impl State {
     }
 
     pub fn poll_agent(&mut self) -> bool {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if self.page == Page::Agent && now >= self.agent_relink_at {
+            self.agent_relink_at = now.saturating_add(2);
+            crate::agent::relink_missing_scripts(&self.agent_tasks, &self.root, &self.waker);
+        }
         let snapshot = self
             .agent_tasks
             .lock()
