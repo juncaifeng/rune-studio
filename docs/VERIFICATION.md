@@ -30,7 +30,7 @@
 - `pwsh product/scripts/check-doctor.ps1 -ExePath target/debug/rune-studio.exe`：安装前 `exit=1 / ready=false / projectSkill=fail`，安装后 `exit=0 / ready=true / projectSkillInstalled=true`，`passwordPresent=false`。
 - 真实 vid `rune-studio.exe --doctor`：config/vid/resources/project_skill/node/pnpm/package_fixture/opencode 全 pass；OpenCode `/api/info` 返回 `0.0.0-dev-1466`。包内与项目 skill 哈希一致。
 - 首启 CUA：缺配置和项目 skill 时显示修复横幅及三条命令；完成配置后 `startupBanner=false / configError=false / readyText=true`。截图 `out-shots/v1-startup-action-needed.png`、`v1-startup-ready.png`。
-- 该步是产品包与另一名 Agent 的离线复用验收，**不等于**干净 Windows 上真实创作、渲染、人工发布的团队全程验收；后者仍在路线图。
+- 另一名未参与实现的 Agent 已按 INSTALL 独立复验通过，报告见 `docs/TEAM-ACCEPTANCE.md`（session `ses_d7e9e32b8ffe4mOtGwOITSl7xh`）。该步**不等于**干净 Windows 上真实创作、渲染、人工发布的团队全程验收；后者仍在路线图。
 
 ## 静态检查
 
