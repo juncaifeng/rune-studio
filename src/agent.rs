@@ -293,6 +293,31 @@ pub fn continue_review(
     id: String,
     waker: Option<Waker>,
 ) {
+    let snapshot = tasks
+        .lock()
+        .ok()
+        .and_then(|list| list.iter().find(|task| task.id == id).cloned());
+    let Some(task) = snapshot else {
+        return;
+    };
+    // 真实产物可能已在旧事件连接之外完成：先验收，不重复调用 Agent，也不越过审核②。
+    if !task.script.is_empty()
+        && preflight(&root, &task.script)
+            .map(|report| report.ready)
+            .unwrap_or(false)
+    {
+        update_task(&tasks, &root, &id, &waker, |task| {
+            task.stage = AgentStage::ReviewQa;
+            task.error.clear();
+            append_log(task, "真实预检已通过，素材与 QA 已完成，等待审核②");
+        });
+        return;
+    }
+    update_task(&tasks, &root, &id, &waker, |task| {
+        task.stage = AgentStage::AssetsQa;
+        task.error.clear();
+        append_log(task, "审核①已通过，开始素材与版式 QA");
+    });
     spawn_prompt(tasks, root, id, PromptKind::AssetsQa, waker);
 }
 
@@ -694,6 +719,49 @@ mod tests {
         let list = tasks.lock().unwrap();
         assert_eq!(list[0].stage, AgentStage::ReviewFacts);
         assert!(list[0].script.ends_with("ai-news-2026-01-01-example.json"));
+        drop(list);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn completed_assets_advance_to_review_qa_without_starting_another_prompt() {
+        fn copy_dir(source: &Path, target: &Path) {
+            for entry in fs::read_dir(source).unwrap() {
+                let entry = entry.unwrap();
+                let from = entry.path();
+                let to = target.join(entry.file_name());
+                if from.is_dir() {
+                    fs::create_dir_all(&to).unwrap();
+                    copy_dir(&from, &to);
+                } else {
+                    fs::create_dir_all(to.parent().unwrap()).unwrap();
+                    fs::copy(from, to).unwrap();
+                }
+            }
+        }
+        let root =
+            std::env::temp_dir().join(format!("rune-review-recovery-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        copy_dir(&crate::resources::fixture_root(), &root);
+        let doc = DocItem {
+            key: "docs/2026-01-01/portable-check.md".into(),
+            name: "portable-check.md".into(),
+            size: 1,
+            updated_at: String::new(),
+        };
+        let mut task = AgentTask::new(&doc);
+        task.stage = AgentStage::ReviewFacts;
+        task.script = root
+            .join("data/ai-news-2026-01-01-portable-check.json")
+            .to_string_lossy()
+            .into_owned();
+        let id = task.id.clone();
+        let tasks = Arc::new(Mutex::new(vec![task]));
+        continue_review(tasks.clone(), root.clone(), id, None);
+        let list = tasks.lock().unwrap();
+        assert_eq!(list[0].stage, AgentStage::ReviewQa);
+        assert!(list[0].log.iter().any(|line| line.contains("等待审核②")));
         drop(list);
         let _ = fs::remove_dir_all(root);
     }
