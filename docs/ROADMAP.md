@@ -26,10 +26,16 @@
 - 发布稿生成、7 项红线检查、UTF-8 复制与人工发布边界
 - 既有稿件/发布记录防覆盖，跨模板无 slug 文件隔离
 
-## v1.0 — 团队可复用产品（下一步）
+## v1.0 — 团队可复用产品（进行中）
 
-- 将标准 skill、契约与校验脚本随产品版本分发，避免依赖某台机器的用户目录
-- 提供可移植的 vid/OpenCode 配置与首次启动检查，错误信息可操作
-- 给团队和 Agent 提供从安装、创作、审核到人工发布的标准操作包
-- 在干净 Windows 环境验收安装与完整闭环；保持 GitHub Actions 构建和 tag Release
+已完成首步产品化：
+
+- 标准 skill、契约、标题评分、预检、QA 工具与最小 fixture 纳入 `product/resources`，Release 同步打包
+- `--configure` 提供可移植 vid/OpenCode 配置；`--install-skills` 安装到项目级 `.opencode/skills`
+- `--doctor` 与首启横幅提供可操作检查；`check-package.mjs` 和 `check-doctor.ps1` 可独立复验
+- CI 增加干净 Windows 契约测试，并在实际 Release dist 上验证配置、安装和 doctor
+
+尚需完成：
+
+- 团队其他 Agent 或人在干净 Windows 上完成真实「创作 → 两次审核 → 渲染 → 发布稿 → 人工发布」全程验收；离线隔离验收不能替代这一项
 - 增加发布稿在线编辑、版本 diff 与人工确认记录，不引入自动发布

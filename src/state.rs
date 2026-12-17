@@ -125,6 +125,7 @@ pub struct State {
     pub root: PathBuf,
     pub page: Page,
     pub status: String,
+    pub startup_checks: Vec<PreflightCheck>,
     // 渲染
     pub rendering: bool,
     pub render_log: Arc<Mutex<String>>,
@@ -179,9 +180,8 @@ pub struct State {
 
 impl State {
     pub fn new() -> Self {
-        let root = std::env::var("RUNE_STUDIO_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| PathBuf::from(r"E:\git\vid"));
+        let root = crate::config::load().vid_root;
+        let startup_checks = crate::resources::startup_checks(&root);
         let agent_tasks = crate::agent::load_agent_runs(&root);
         let agent_shown = agent_tasks.clone();
         let selected_agent = if agent_shown.is_empty() {
@@ -193,6 +193,7 @@ impl State {
             root,
             page: Page::Episodes,
             status: String::new(),
+            startup_checks,
             rendering: false,
             render_log: Arc::new(Mutex::new(String::new())),
             render_exit: Arc::new(Mutex::new(None)),
@@ -434,7 +435,7 @@ impl State {
         let root = self.root.clone();
         let result = Command::new("node")
             .current_dir(&root)
-            .arg("scripts/episode-preflight.mjs")
+            .arg(crate::resources::preflight_script(&root))
             .arg("--script")
             .arg(&script)
             .arg("--root")

@@ -212,12 +212,52 @@ fn list_row(title: &str, sub: &str, active: bool, t: &Theme, sub_color: rune::Co
 }
 
 fn detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {
-    match s.page {
+    let content = match s.page {
         Page::Episodes => episode_detail(s, t, k, dark),
         Page::Videos => video_detail(s, t, k, dark),
         Page::Docs => docs_detail(s, t, k),
         Page::Agent => agent_detail(s, t, k, dark),
+    };
+    if s.startup_checks.iter().all(|c| c.status == "pass") {
+        return content;
     }
+    col()
+        .grow(1.0)
+        .h_full()
+        .min_h(0.0)
+        .fill(t.bg)
+        .child(startup_banner(s, t, dark))
+        .child(content)
+}
+
+fn startup_banner(s: &State, t: &Theme, dark: bool) -> El {
+    let mut card = col()
+        .w_full()
+        .gap(6.0)
+        .padding(12.0)
+        .fill(t.card)
+        .border(1.0, status_color("warn", dark, t))
+        .child(
+            text("首次启动检查 · 按提示完成一次配置")
+                .font(type_::BODY)
+                .color(t.text),
+        );
+    for issue in s
+        .startup_checks
+        .iter()
+        .filter(|c| c.status != "pass")
+        .take(4)
+    {
+        card = card.child(
+            text(format!("{}：{}", issue.label, issue.message).as_str())
+                .font(type_::LABEL)
+                .color(status_color(issue.status.as_str(), dark, t))
+                .wrap(),
+        );
+    }
+    card
+        .child(text("1. rune-studio.exe --configure <VID_ROOT> [--opencode-url <URL>]  2. rune-studio.exe --install-skills  3. rune-studio.exe --doctor").font(type_::LABEL).color(t.text_secondary).wrap())
+        .child(text(format!("配置文件：{}（不保存密码）", crate::config::config_path().display()).as_str()).font(type_::LABEL).color(t.text_secondary).wrap())
 }
 
 fn episode_detail(s: &State, t: &Theme, k: &Kit, dark: bool) -> El {

@@ -220,10 +220,10 @@ fn find_script_for_material(root: &Path, material_key: &str) -> String {
     String::new()
 }
 
-fn preflight(root: &Path, script: &str) -> Result<PreflightReport, String> {
+pub fn preflight(root: &Path, script: &str) -> Result<PreflightReport, String> {
     let out = Command::new("node")
         .current_dir(root)
-        .arg("scripts/episode-preflight.mjs")
+        .arg(crate::resources::preflight_script(root))
         .arg("--script")
         .arg(script)
         .arg("--root")
@@ -474,7 +474,7 @@ async fn run_prompt(
 
     let text = match kind {
         PromptKind::Facts => format!(
-            "你是 vid-episode-production 的创作 agent。先阅读 skill 并执行第 1-2 步：读取素材 {}（MinIO key：{}），提炼事实与角度，写完整脚本 data/ai-news-<日期>-<slug>.json（intro/items/voiceover/source/tag 全部填写，不写占位，并写入 material.doc=<素材 key> / material.name / material.title / material.url 关联），写 8-10 个标题候选到 data/titles-<日期>-<slug>.json 并运行 scripts/title-score.mjs 取 SELECTED 回填。slug 只用 ASCII；若目标 ai-news 文件已存在，给 slug 加 -m1 或递增后缀，禁止覆盖已有期数。不要生成背景图、不要渲染、不要发布。完成后停止，等待人工审核①。",
+            "你是 vid-episode-production 的创作 agent。先阅读 skill 并执行第 1-2 步：读取素材 {}（MinIO key：{}），提炼事实与角度，写完整脚本 data/ai-news-<日期>-<slug>.json（intro/items/voiceover/source/tag 全部填写，不写占位，并写入 material.doc=<素材 key> / material.name / material.title / material.url 关联），写 8-10 个标题候选到 data/titles-<日期>-<slug>.json 并运行创作 skill 内的 scripts/title-score.mjs 取 SELECTED 回填。slug 只用 ASCII；若目标 ai-news 文件已存在，给 slug 加 -m1 或递增后缀，禁止覆盖已有期数。不要生成背景图、不要渲染、不要发布。完成后停止，等待人工审核①。",
             material_name, material_key
         ),
         PromptKind::AssetsQa => "继续同一期创作，执行 skill 第 4-5 步：为刚写的脚本生成背景（960x1344，prompt 必须含 no text, no letters, no watermark）、选原文插图并复制到 public/images/<日期>-<slug>/，写完整 credits.json（含 bytes/sha256/来源/许可）。然后生成 props、抽封面与各条目帧并检查版式，写 data/qa-<脚本名>.json（passed=true 且 stills 为真实路径）。只改素材与 QA，不重选题、不改标题。完成后停止，等待人工审核②。".to_string(),
@@ -587,8 +587,7 @@ async fn run_prompt(
 }
 
 fn open_client() -> Result<Client, String> {
-    let base =
-        std::env::var("OPENCODE_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:4096".into());
+    let base = crate::config::load().opencode_base_url;
     let mut client = Client::new(&base).map_err(|e| format!("OpenCode 地址无效：{}", e))?;
     if let Ok(password) = std::env::var("OPENCODE_SERVER_PASSWORD") {
         if !password.is_empty() {
@@ -611,6 +610,20 @@ fn open_client() -> Result<Client, String> {
         }
     }
     Ok(client)
+}
+
+pub fn check_opencode() -> Result<String, String> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    runtime.block_on(async {
+        let info = open_client()?
+            .server_info()
+            .await
+            .map_err(|e| format!("OpenCode 连接或鉴权失败：{}", e))?;
+        Ok(info.version)
+    })
 }
 
 #[cfg(test)]

@@ -19,22 +19,18 @@ Rune Studio 不重写 TS 渲染流水线，不做黑盒一键出片，不自动�
 
 要求：Windows 10/11、Rust 1.99+、Visual Studio Build Tools，以及可用的 vid 工作区。
 
-```powershell
-git clone https://github.com/juncaifeng/rune-studio.git
-cd rune-studio
-$env:RUNE_STUDIO_ROOT = "D:\work\vid"  # 缺省为 E:\git\vid
-cargo run --locked
-```
-
-Agent 创作需要 OpenCode server：
+Release zip 已包含可执行文件、标准 skill、预检脚本与离线验收工具。在解压目录执行：
 
 ```powershell
-$env:OPENCODE_BASE_URL = "http://127.0.0.1:28894"
-$env:OPENCODE_SERVER_PASSWORD = "<本机服务密码>"  # 也可由本机 service.json 提供
-cargo run --locked
+.\rune-studio.exe --configure "D:\work\vid" --opencode-url "http://127.0.0.1:4096"
+.\rune-studio.exe --install-skills
+.\rune-studio.exe --doctor
+.\rune-studio.exe
 ```
 
-不要把服务密码写入仓库、日志或截图。Agent 只应写 vid 的 `data/`、`public/`、`out/`，发布始终由人确认。
+配置保存在 `%APPDATA%\rune-studio\config.json`，不保存密码；OpenCode 密码仍用 `OPENCODE_SERVER_PASSWORD` 或本机 `service.json`。项目级 skill 安装到 `<vid>/.opencode/skills/`，不再依赖预装的全局用户目录。
+
+从源码构建时将上述命令换成 `cargo run --locked -- <参数>`。完整安装、升级与隔离验收见[团队安装与复用](product/INSTALL.md)。Agent 只应写 vid 的 `data/`、`public/`、`out/`，发布始终由人确认。
 
 ## 发布稿
 
@@ -48,8 +44,9 @@ cargo run --locked
 |---|---|
 | `rustfmt` | 格式一致 |
 | `Cargo.lock is current` | 依赖可确定性解析 |
-| `Windows build + clippy + tests` | 编译、lint、单元测试通过 |
-| `Package Windows release` | 打 `v*` tag 自动产出 Windows zip 与 Release |
+| `Portable product contract` | 在干净 Windows runner 验证包内 skill、中文/空格路径、预检失败与恢复 |
+| `Windows build + clippy + tests` | 编译、lint、单元测试，以及隔离 configure/install/doctor |
+| `Package Windows release` | 打 `v*` tag；对实际 dist 再跑 doctor，产出含资源的 Windows zip |
 
 构建和发布全部在 GitHub Actions 执行。
 

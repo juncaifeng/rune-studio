@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "script": "ai-news-2026-01-01-portable-check",
+  "checkedAt": "2026-01-01T00:00:00.000Z",
+  "notes": "产品包契约样例：封面、条目和结尾记录完整。",
+  "stills": ["out/check-cover.png"]
+}

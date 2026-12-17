@@ -1,0 +1,33 @@
+{
+  "date": "2026-01-01",
+  "brand": "AI 快讯",
+  "background": "images/2026-01-01-portable-check/cover-bg.png",
+  "intro": {
+    "title": "DeepSeek Flash 强化自主执行",
+    "subtitle": "并行调用工具，减少等待",
+    "voiceover": "DeepSeek Flash 发布自主执行能力，并行调用工具可以减少长任务的等待时间。",
+    "image": "images/2026-01-01-portable-check/cover-bg.png"
+  },
+  "items": [
+    {
+      "headline": "并行工具调用减少等待",
+      "summary": "一次执行多个独立工具调用，长任务少等几轮",
+      "voiceover": "新版可以并行执行相互独立的工具调用。对长任务来说，意义不只是跑分变化，而是减少等待工具返回的轮次，所以完成流程会更直接。",
+      "source": "DeepSeek 官方示例",
+      "tag": "效率",
+      "image": "images/2026-01-01-portable-check/cover-bg.png",
+      "imageMode": "card"
+    }
+  ],
+  "outro": {
+    "text": "关注 AI 快讯",
+    "handle": "@AI快讯",
+    "voiceover": "你更关心自主执行，还是工具调用效率？"
+  },
+  "material": {
+    "doc": "docs/2026-01-01/portable-check.md",
+    "name": "portable-check.md",
+    "title": "DeepSeek Flash 强化自主执行",
+    "url": ""
+  }
+}

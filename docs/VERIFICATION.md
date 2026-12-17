@@ -23,8 +23,17 @@
 
 截图：`out-shots/m2-publish-ready.png`、`m2-publish-copied-button.png`、`m2-redline-blocked.png`。
 
+## v1.0 首步：可移植产品包与首启检查（2026-12-17）
+
+- `product/resources/vid-episode-production/` 已纳入 SKILL、契约、标题评分、预检和 QA 工具；真实 vid 使用项目级 `.opencode/skills/`，不再依赖预装全局 skill。
+- `node product/scripts/check-package.mjs`：在带空格和中文的隔离路径返回 `ok=true / portablePaths=true`；script/assets/duration/layout 全 pass，标题 warn 不阻塞；删除 QA 后 layout fail，用包内 write-qa 补回后 ready=true。
+- `pwsh product/scripts/check-doctor.ps1 -ExePath target/debug/rune-studio.exe`：安装前 `exit=1 / ready=false / projectSkill=fail`，安装后 `exit=0 / ready=true / projectSkillInstalled=true`，`passwordPresent=false`。
+- 真实 vid `rune-studio.exe --doctor`：config/vid/resources/project_skill/node/pnpm/package_fixture/opencode 全 pass；OpenCode `/api/info` 返回 `0.0.0-dev-1466`。包内与项目 skill 哈希一致。
+- 首启 CUA：缺配置和项目 skill 时显示修复横幅及三条命令；完成配置后 `startupBanner=false / configError=false / readyText=true`。截图 `out-shots/v1-startup-action-needed.png`、`v1-startup-ready.png`。
+- 该步是产品包与另一名 Agent 的离线复用验收，**不等于**干净 Windows 上真实创作、渲染、人工发布的团队全程验收；后者仍在路线图。
+
 ## 静态检查
 
-- `cargo test --locked`：16 项通过。
+- `cargo test --locked`：18 项通过（新增用户配置与项目 skill 防覆盖）。
 - `cargo clippy --locked --all-targets -- -D warnings`：通过。
 - 真机交互使用 UIA/AX 断言，截图用于检查布局；没有仅凭截图判定操作成功。

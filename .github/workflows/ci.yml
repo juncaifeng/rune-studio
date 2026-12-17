@@ -39,6 +39,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo metadata --locked --format-version 1 > /dev/null
 
+  package-contract:
+    name: Portable product contract
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --version
+      - run: node product/scripts/check-package.mjs
+
   build-test:
     name: Windows build + clippy + tests
     runs-on: windows-latest
@@ -52,11 +61,15 @@ jobs:
       - run: cargo check --locked
       - run: cargo clippy --locked --all-targets
       - run: cargo test --locked
+      - run: cargo build --locked
+      - name: Verify isolated configure, project skill and doctor
+        shell: pwsh
+        run: pwsh -NoProfile -File product/scripts/check-doctor.ps1 -ExePath target/debug/rune-studio.exe
 
   release:
     name: Package Windows release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-test]
+    needs: [build-test, package-contract]
     runs-on: windows-latest
     timeout-minutes: 120
     permissions:
@@ -72,6 +85,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item target/release/rune-studio.exe dist/
           Copy-Item README.md dist/
+          Copy-Item product/resources dist/resources -Recurse
+          Copy-Item product/scripts dist/scripts -Recurse
+          Copy-Item product/INSTALL.md dist/
+          Copy-Item product/README.md dist/PRODUCT.md
+          Copy-Item product/rune-studio.example.json dist/
+          pwsh -NoProfile -File product/scripts/check-doctor.ps1 -ExePath dist/rune-studio.exe -ResourcesPath dist/resources
           Compress-Archive -Path dist/* -DestinationPath "rune-studio-${{ github.ref_name }}-windows.zip"
       - name: Publish release
         shell: pwsh
