@@ -44,6 +44,10 @@ passwordPresent=false
 
 嵌套 PowerShell 捕获输出中的中文临时路径可能显示乱码，但 JSON 解析、路径操作和断言均通过；Node 输出中文路径正常。后续可统一测试脚本的控制台编码，不能把显示乱码误判为路径失败。
 
+## 本机隔离真实验收补充
+
+用户指定 Gemini Titanium 文章已完成本机隔离真实全流程，并由用户授权 MCP 发布，真实 note_id=`6b2395c5000000000401ce75`。详见 `docs/LOCAL-ISOLATED-ACCEPTANCE.md`。这不替代干净 Windows OS 验收。
+
 ## 下一项人工/团队验收
 
 在干净 Windows 环境配置真实 vid、MinIO/TTS 与 OpenCode，由另一名 Agent 或人完成：素材 → 创作 → 两次人工审核 → 预检 → 渲染 → 最终帧 QA → 发布稿 → 人工发布。只有该报告补齐后，才能把 v1.0 的团队完整复用验收标为完成。

@@ -52,7 +52,7 @@ Release zip 已包含可执行文件、标准 skill、预检脚本与离线验�
 
 ## 文档
 
-- [真实联调与真机验收](docs/VERIFICATION.md) · [另一名 Agent 的离线复用报告](docs/TEAM-ACCEPTANCE.md)
+- [真实联调与真机验收](docs/VERIFICATION.md) · [另一名 Agent 的离线复用报告](docs/TEAM-ACCEPTANCE.md) · [本机隔离真实全流程](docs/LOCAL-ISOLATED-ACCEPTANCE.md)
 - [发布稿与人工发布](docs/PUBLISHING.md)
 - [Agent UI/UX](design/AGENT-UX.md)与[设计说明](design/README.md)
 - [产品定义](docs/PRODUCT.md) · [路线图](docs/ROADMAP.md) · [架构](docs/ARCHITECTURE.md)
