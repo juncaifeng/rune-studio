@@ -476,6 +476,7 @@ impl State {
         if self.page == Page::Agent && now >= self.agent_relink_at {
             self.agent_relink_at = now.saturating_add(2);
             crate::agent::relink_missing_scripts(&self.agent_tasks, &self.root, &self.waker);
+            crate::agent::recover_completed_facts(&self.agent_tasks, &self.root, &self.waker);
         }
         let snapshot = self
             .agent_tasks

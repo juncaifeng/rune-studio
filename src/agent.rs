@@ -220,6 +220,89 @@ fn find_script_for_material(root: &Path, material_key: &str) -> String {
     String::new()
 }
 
+pub fn facts_script_if_ready(root: &Path, material_key: &str) -> String {
+    let script = find_script_for_material(root, material_key);
+    if script.is_empty() {
+        return String::new();
+    }
+    let stem = Path::new(&script)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .trim_start_matches("ai-news-")
+        .to_string();
+    let titles = root.join("data").join(format!("titles-{}.json", stem));
+    let titles_ready = fs::read_to_string(titles)
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .is_some_and(|value| {
+            if value.is_array() {
+                value.as_array().is_some_and(|items| !items.is_empty())
+            } else {
+                value
+                    .get("candidates")
+                    .and_then(|items| items.as_array())
+                    .is_some_and(|items| !items.is_empty())
+            }
+        });
+    if titles_ready {
+        script
+    } else {
+        String::new()
+    }
+}
+
+fn qa_ready(root: &Path, script: &str) -> bool {
+    let Some(stem) = Path::new(script).file_stem().and_then(|s| s.to_str()) else {
+        return false;
+    };
+    fs::read_to_string(root.join("data").join(format!("qa-{}.json", stem)))
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .and_then(|qa| qa.get("passed").and_then(|v| v.as_bool()))
+        == Some(true)
+}
+
+fn artifacts_ready(kind: PromptKind, root: &Path, material_key: &str) -> bool {
+    match kind {
+        PromptKind::Facts => !facts_script_if_ready(root, material_key).is_empty(),
+        PromptKind::AssetsQa | PromptKind::Repair => {
+            let script = find_script_for_material(root, material_key);
+            !script.is_empty() && qa_ready(root, &script)
+        }
+    }
+}
+
+pub fn recover_completed_facts(
+    tasks: &Arc<Mutex<Vec<AgentTask>>>,
+    root: &Path,
+    waker: &Option<Waker>,
+) {
+    let pending = tasks
+        .lock()
+        .ok()
+        .map(|list| {
+            list.iter()
+                .filter(|task| task.stage == AgentStage::Facts)
+                .map(|task| (task.id.clone(), task.material_key.clone()))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    for (id, material_key) in pending {
+        let script = facts_script_if_ready(root, &material_key);
+        if !script.is_empty() {
+            update_task(tasks, root, &id, waker, |task| {
+                if task.stage == AgentStage::Facts {
+                    task.stage = AgentStage::ReviewFacts;
+                    task.script = script.clone();
+                    task.error.clear();
+                    append_log(task, "真实脚本与标题候选已落盘，等待审核①");
+                }
+            });
+        }
+    }
+}
+
 pub fn preflight(root: &Path, script: &str) -> Result<PreflightReport, String> {
     let out = Command::new("node")
         .current_dir(root)
@@ -562,7 +645,9 @@ async fn run_prompt(
                     .map_err(|e| format!("OpenCode 事件流错误：{}", e))?;
                 match event {
                     V2Event::SessionIdle(e) if e.data.session_id.0 == session_id => {
-                        break;
+                        if artifacts_ready(kind, root, &material_key) {
+                            break;
+                        }
                     }
                     // StepEnded 只代表一个工具/步骤结束，不代表 assistant 已完成全部创作。
                     V2Event::SessionStepFailed(e) if e.data.session_id.0 == session_id => {
@@ -579,13 +664,16 @@ async fn run_prompt(
                     .await
                     .map_err(|e| format!("查询 OpenCode session 状态失败：{}", e))?;
                 match info.outcome {
-                    // outcome=Succeeded 可能早于文件落盘（真实验收曾提前 5 分钟）；只能等待 SessionIdle。
                     Some(SessionInfoOutcome::Failed) | Some(SessionInfoOutcome::Interrupted) => {
                         return Err("OpenCode 任务未完成或已被中断".into());
                     }
-                    Some(SessionInfoOutcome::Succeeded)
-                    | Some(SessionInfoOutcome::Unknown(_))
-                    | None => {}
+                    // outcome 可能早于文件落盘；必须与对应真实产物同时满足才推进。
+                    Some(SessionInfoOutcome::Succeeded) => {
+                        if artifacts_ready(kind, root, &material_key) {
+                            break;
+                        }
+                    }
+                    Some(SessionInfoOutcome::Unknown(_)) | None => {}
                 }
             }
         }
@@ -720,6 +808,37 @@ mod tests {
         assert_eq!(list[0].stage, AgentStage::ReviewFacts);
         assert!(list[0].script.ends_with("ai-news-2026-01-01-example.json"));
         drop(list);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn completed_facts_advance_only_after_script_and_titles_exist() {
+        let root = std::env::temp_dir().join(format!("rune-facts-recovery-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("data")).unwrap();
+        let doc = DocItem {
+            key: "docs/2026-01-01/example.md".into(),
+            name: "example.md".into(),
+            size: 1,
+            updated_at: String::new(),
+        };
+        let mut task = AgentTask::new(&doc);
+        task.stage = AgentStage::Facts;
+        let tasks = Arc::new(Mutex::new(vec![task]));
+        fs::write(
+            root.join("data/ai-news-2026-01-01-example.json"),
+            r#"{"date":"2026-01-01","intro":{"title":"Example"},"material":{"doc":"docs/2026-01-01/example.md"}}"#,
+        )
+        .unwrap();
+        recover_completed_facts(&tasks, &root, &None);
+        assert_eq!(tasks.lock().unwrap()[0].stage, AgentStage::Facts);
+        fs::write(
+            root.join("data/titles-2026-01-01-example.json"),
+            r#"["Example"]"#,
+        )
+        .unwrap();
+        recover_completed_facts(&tasks, &root, &None);
+        assert_eq!(tasks.lock().unwrap()[0].stage, AgentStage::ReviewFacts);
         let _ = fs::remove_dir_all(root);
     }
 
